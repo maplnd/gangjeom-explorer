@@ -107,6 +107,7 @@
   var views = ["home", "study", "quiz", "shadow", "blank", "irr", "list", "settings"];
   function go(v) {
     stopListening();
+    if (typeof stopRecording === "function") stopRecording();
     try { speechSynthesis.cancel(); } catch (e) {}
     views.forEach(function (name) { $("v-" + name).classList.toggle("hide", name !== v); });
     window.scrollTo(0, 0);
@@ -206,50 +207,140 @@
     if (rec) { try { rec.abort(); } catch (e) {} rec = null; }
     document.querySelectorAll(".mic.on").forEach(function (m) { m.classList.remove("on"); });
   }
-  // onDone(alternatives: string[]) / onFail(message)
-  function listen(btn, onDone, onFail) {
+  var MIC_HELP = {
+    "not-allowed": "마이크 권한이 꺼져 있어요.<br>Safari 주소창 왼쪽 <b>가가(aA)</b> → 웹사이트 설정 → <b>마이크: 허용</b>으로 바꿔 주세요. 아이폰 설정 → 앱 → Safari → 마이크도 확인해 주세요.",
+    "service-not-allowed": "아이폰 <b>받아쓰기</b>가 꺼져 있으면 음성 인식이 안 돼요.<br>설정 → 일반 → 키보드 → <b>받아쓰기 켜기</b>. 홈 화면 앱에서 계속 안 되면 Safari에서 주소를 열어 해 보세요.",
+    "audio-capture": "마이크를 찾지 못했어요. 통화 중이거나 다른 앱이 마이크를 쓰고 있는지 확인해 주세요.",
+    "network": "음성 인식에는 인터넷 연결이 필요해요.",
+    "no-speech": "소리가 안 들렸어요. 마이크를 누르고 1초 뒤에 또박또박 말해 보세요.",
+    "start-failed": "이 기기에서는 음성 인식을 시작하지 못했어요."
+  };
+  // 아이폰은 최종 결과를 늦게 주거나 안 주는 경우가 있어, 중간 결과도 받아 두었다가 말이 멈추면 판정한다.
+  // onDone(alternatives: string[]) / onFail(htmlMessage, code) / onLive(text)
+  function listen(btn, onDone, onFail, onLive) {
     if (rec) { try { rec.stop(); } catch (e) {} return; } // 다시 누르면 멈춤
     try { speechSynthesis.cancel(); } catch (e) {}
-    var r = new SR();
+    var r;
+    try { r = new SR(); } catch (e) { onFail(MIC_HELP["start-failed"], "start-failed"); return; }
     rec = r;
     r.lang = "en-US";
-    r.interimResults = false;
+    r.interimResults = true;
     r.continuous = false;
     r.maxAlternatives = 5;
-    var got = false;
+    var finalAlts = null, lastText = "", quietTimer = null, done = false;
     btn.classList.add("on");
-    r.onresult = function (ev) {
-      got = true;
-      var alts = [];
-      for (var i = 0; i < ev.results.length; i++) {
-        for (var j = 0; j < ev.results[i].length; j++) alts.push(ev.results[i][j].transcript);
-      }
+    if (onLive) onLive("듣고 있어요… 말해 보세요");
+    function deliver() {
+      if (done) return;
+      done = true;
       finish();
-      onDone(alts);
+      try { r.stop(); } catch (e) {}
+      var alts = finalAlts && finalAlts.length ? finalAlts : (lastText ? [lastText] : []);
+      if (alts.length) onDone(alts);
+      else onFail(MIC_HELP["no-speech"], "no-speech");
+    }
+    r.onresult = function (ev) {
+      var alts = [], text = "", isFinal = false;
+      for (var i = 0; i < ev.results.length; i++) {
+        text += ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) {
+          isFinal = true;
+          for (var j = 0; j < ev.results[i].length; j++) alts.push(ev.results[i][j].transcript);
+        }
+      }
+      lastText = text.trim();
+      if (onLive && lastText) onLive("들린 말: “" + lastText + "”");
+      if (isFinal) { finalAlts = alts; deliver(); return; }
+      if (quietTimer) clearTimeout(quietTimer);
+      quietTimer = setTimeout(deliver, 1300); // 1.3초 동안 말이 없으면 끝난 것으로 본다
     };
     r.onerror = function (ev) {
-      var code = ev && ev.error;
+      var code = (ev && ev.error) || "unknown";
+      if (code === "aborted" || done) return;
+      if (code === "no-speech" && lastText) { deliver(); return; }
+      done = true;
       finish();
-      if (code === "not-allowed" || code === "service-not-allowed") {
-        micBroken = true;
-        onFail("마이크를 쓸 수 없어요. 설정에서 마이크 권한을 허용하거나, '스스로 확인'으로 해 주세요.", true);
-      } else if (code === "no-speech") {
-        onFail("소리가 안 들렸어요. 마이크를 누르고 또박또박 말해 보세요.");
-      } else if (code !== "aborted") {
-        onFail("인식이 잘 안 됐어요. 다시 해 볼까요?");
-      }
+      onFail(MIC_HELP[code] || ("인식이 잘 안 됐어요. 다시 해 볼까요? (" + esc(code) + ")"), code);
     };
-    r.onend = function () {
-      if (!got && rec === r) { finish(); onFail("잘 못 들었어요. 다시 해 볼까요?"); }
-    };
+    r.onend = function () { if (!done) deliver(); };
     function finish() {
       if (recTimer) { clearTimeout(recTimer); recTimer = null; }
+      if (quietTimer) { clearTimeout(quietTimer); quietTimer = null; }
       btn.classList.remove("on");
       if (rec === r) rec = null;
     }
-    try { r.start(); } catch (e) { finish(); micBroken = true; onFail("이 기기에서는 마이크 확인이 안 돼요. '정답 보기'로 스스로 확인해 주세요.", true); return; }
-    recTimer = setTimeout(function () { try { r.stop(); } catch (e) {} }, 9000);
+    try { r.start(); } catch (e) { done = true; finish(); onFail(MIC_HELP["start-failed"], "start-failed"); return; }
+    recTimer = setTimeout(function () { try { r.stop(); } catch (e) {} }, 10000);
   }
+
+  // ---------- 내 목소리 녹음 (음성 인식이 안 될 때도 쓸 수 있다) ----------
+  var canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  var recState = null; // { mr, stream, chunks, ui, timer }
+  var recUrls = {};
+  function recUI(key) {
+    return { btn: $(key + "-rec"), play: $(key + "-play"), status: $(key + "-recst"), row: $(key + "-recrow") };
+  }
+  function resetRecorder(key) {
+    stopRecording();
+    var ui = recUI(key);
+    if (!ui.row) return;
+    ui.row.classList.toggle("hide", !canRecord);
+    ui.play.classList.add("hide");
+    ui.status.textContent = "";
+    if (recUrls[key]) { URL.revokeObjectURL(recUrls[key]); delete recUrls[key]; }
+  }
+  function stopRecording() {
+    if (recState && recState.mr && recState.mr.state !== "inactive") { try { recState.mr.stop(); } catch (e) {} }
+  }
+  function toggleRecord(key) {
+    if (recState) { stopRecording(); return; }
+    var ui = recUI(key);
+    try { speechSynthesis.cancel(); } catch (e) {}
+    stopListening();
+    ui.status.textContent = "마이크 준비 중…";
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var type = ["audio/mp4", "audio/webm", "audio/ogg"].find(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); });
+      var mr = type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream);
+      var chunks = [];
+      recState = { mr: mr, stream: stream };
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      mr.onstop = function () {
+        stream.getTracks().forEach(function (t) { t.stop(); }); // 마이크를 바로 놓아 줘야 이후 소리가 정상으로 나온다
+        if (recState && recState.timer) clearTimeout(recState.timer);
+        recState = null;
+        ui.btn.classList.remove("on");
+        ui.btn.textContent = "⏺ 녹음";
+        if (!chunks.length) { ui.status.textContent = "녹음된 소리가 없어요. 다시 해 볼까요?"; return; }
+        if (recUrls[key]) URL.revokeObjectURL(recUrls[key]);
+        recUrls[key] = URL.createObjectURL(new Blob(chunks, { type: mr.mimeType || type || "audio/mp4" }));
+        ui.play.classList.remove("hide");
+        ui.status.textContent = "▶ 를 눌러 내 목소리를 듣고, 🔊 원어민 발음과 비교해 보세요.";
+      };
+      mr.start();
+      ui.btn.classList.add("on");
+      ui.btn.textContent = "⏹ 멈추기";
+      ui.status.textContent = "녹음 중… 다 말하면 멈추기를 누르세요";
+      recState.timer = setTimeout(stopRecording, 10000);
+    }).catch(function (err) {
+      recState = null;
+      var name = err && err.name;
+      ui.status.innerHTML = name === "NotAllowedError"
+        ? MIC_HELP["not-allowed"]
+        : "마이크를 켜지 못했어요. (" + esc(name || "오류") + ")";
+    });
+  }
+  function playRecording(key) {
+    if (!recUrls[key]) return;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    var a = new Audio(recUrls[key]);
+    a.play().catch(function () { recUI(key).status.textContent = "재생하지 못했어요. 무음 모드를 끄고 다시 눌러 보세요."; });
+  }
+  ["st", "sh"].forEach(function (key) {
+    var ui = recUI(key);
+    if (!ui.row) return;
+    ui.btn.addEventListener("click", function () { toggleRecord(key); });
+    ui.play.addEventListener("click", function () { playRecording(key); });
+  });
 
   // ---------- 비교 ----------
   var NUM = { "0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine", "10": "ten", "11": "eleven", "12": "twelve", "20": "twenty" };
@@ -352,6 +443,7 @@
   }
   function showStudyCard() {
     var w = st.queue[0];
+    resetRecorder("st");
     st.cur = w;
     $("st-count").textContent = (st.done + 1) + " / " + st.total;
     $("st-bar").style.width = (st.done / st.total * 100) + "%";
@@ -419,10 +511,12 @@
         ? "정답이에요! <b>" + esc(st.cur.e) + "</b>"
         : "들린 말: “" + esc(alts[0] || "") + "” 한 번 더 해 보거나 정답을 확인해요.";
       if (ok) setTimeout(revealStudy, 700);
-    }, function (msg, broken) {
+    }, function (msg) {
       box.className = "result mid";
-      box.textContent = msg;
-      if (broken) $("st-mic").classList.add("hide");
+      box.innerHTML = msg + (canRecord ? "<br>정답 보기 화면의 <b>⏺ 녹음</b>으로 내 발음을 들어 볼 수도 있어요." : "");
+    }, function (live) {
+      box.className = "result mid";
+      box.textContent = live;
     });
   });
   document.querySelector("#st-ans .grade").addEventListener("click", function (e) {
@@ -551,6 +645,7 @@
   }
   function showShadow() {
     var w = sh.items[sh.i];
+    resetRecorder("sh");
     $("sh-count").textContent = (sh.i + 1) + " / " + sh.items.length;
     $("sh-bar").style.width = (sh.i / sh.items.length * 100) + "%";
     $("sh-ex").textContent = w.x;
@@ -591,10 +686,12 @@
       $("sh-exp").style.visibility = "visible";
       if (pct >= 60 && !sh.items[sh.i].counted) { sh.items[sh.i].counted = true; sh.good++; }
       touchStreak();
-    }, function (msg, broken) {
+    }, function (msg) {
       box.className = "result mid";
-      box.textContent = msg;
-      if (broken) showShadow();
+      box.innerHTML = msg + (canRecord ? "<br>아래 <b>⏺ 녹음</b>으로 내 목소리를 녹음해서 들어 볼 수 있어요." : "");
+    }, function (live) {
+      box.className = "result mid";
+      box.textContent = live;
     });
   });
   $("sh-retry").addEventListener("click", function () { $("sh-res").classList.add("hide"); say(sh.items[sh.i].x); });
@@ -841,11 +938,10 @@
     sel.innerHTML = '<option value="">기본 목소리 (추천)</option>' + voices.map(function (v) {
       return '<option value="' + esc(v.voiceURI) + '"' + (cur && cur.voiceURI === v.voiceURI ? " selected" : "") + ">" + esc(v.name) + " (" + esc(v.lang) + ")</option>";
     }).join("");
-    $("se-micinfo").textContent = !SR
-      ? "이 브라우저는 마이크 확인을 지원하지 않아요. 소리 내어 말한 뒤 스스로 확인하는 방식으로 진행돼요."
-      : micBroken
-        ? "마이크 확인이 막혀 있어요. 아이폰 설정 → Safari → 마이크, 그리고 설정 → 개인정보 보호 → 음성 인식을 확인해 주세요."
-        : "마이크를 누르고 말하면 맞게 말했는지 확인해 줘요.";
+    $("se-micinfo").innerHTML = (!SR
+      ? "이 브라우저는 말하기 확인을 지원하지 않아요. 소리 내어 말한 뒤 스스로 확인해 주세요."
+      : "마이크를 누르고 말하면 맞게 말했는지 확인해 줘요. 아이폰은 <b>받아쓰기</b>가 켜져 있어야 해요 (설정 → 일반 → 키보드 → 받아쓰기).")
+      + (canRecord ? "<br>말하기 확인이 안 되면 <b>⏺ 녹음</b>으로 내 목소리를 녹음해 들어 볼 수 있어요." : "");
   }
   $("se-new").addEventListener("change", function () { S.settings.newPerDay = Number(this.value); save(); });
   $("se-rate").addEventListener("change", function () { S.settings.rate = Number(this.value); save(); });

@@ -117,6 +117,8 @@ label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
 .sec{font-size:13px;font-weight:700;color:var(--sub);margin:4px 0 0}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:488px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 44px 14px 16px;font-size:15px;line-height:1.6;z-index:10;box-shadow:0 6px 24px rgba(0,0,0,.2)}
 .toast button{position:absolute;top:6px;right:6px;border:0;background:transparent;color:inherit;font-size:20px;min-width:40px;min-height:40px;cursor:pointer}
+.recrow{background:var(--bg);border-radius:12px;padding:10px 12px}
+.recrow .btn.on{background:var(--warn);border-color:var(--warn);color:#fff}
 .del{border:0;background:transparent;color:var(--warn);min-width:44px;min-height:44px;cursor:pointer;font-size:14px}
 </style>
 </head>
@@ -176,6 +178,11 @@ label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
           <p class="pron" id="st-fp"></p></div>
           <button class="speak" id="st-sayf" aria-label="변화형 듣기">🔊</button></div>
         <div class="line" id="st-exrow"><div class="grow"><p class="ex" id="st-ex"></p><p class="pron" id="st-exp"></p><p class="exko" id="st-exko"></p></div><button class="speak" id="st-sayx" aria-label="예문 듣기">🔊</button></div>
+<div class="recrow hide" id="st-recrow">
+          <p class="sec" style="margin:0">내 발음 녹음해서 비교하기</p>
+          <div class="row"><button class="btn" id="st-rec">⏺ 녹음</button><button class="btn hide" id="st-play">▶ 내 목소리</button></div>
+          <p class="muted small" id="st-recst" style="margin:6px 0 0"></p>
+        </div>
         <p class="sec" id="st-useshead">이렇게도 써요</p>
         <div id="st-uses" class="stack"></div>
         <div class="row grade">
@@ -227,6 +234,11 @@ label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
       <button class="mic" id="sh-mic" aria-label="따라 말하기">🎤</button>
       <p class="muted small center" id="sh-hint" style="margin:0">듣고 나서 마이크를 누르고 따라 말해요</p>
       <div id="sh-res" class="result hide"></div>
+      <div class="recrow hide" id="sh-recrow">
+          <p class="sec" style="margin:0">녹음해서 내 목소리 듣기</p>
+          <div class="row"><button class="btn" id="sh-rec">⏺ 녹음</button><button class="btn hide" id="sh-play">▶ 내 목소리</button></div>
+          <p class="muted small" id="sh-recst" style="margin:6px 0 0"></p>
+        </div>
       <div class="row">
         <button class="btn" id="sh-retry">다시 하기</button>
         <button class="btn primary" id="sh-next">다음 문장</button>
