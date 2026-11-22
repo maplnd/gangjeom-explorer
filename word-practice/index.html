@@ -105,6 +105,16 @@ label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
 .hide{display:none!important}
 .center{text-align:center}
 .tip{font-size:14px;color:var(--sub);background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 12px}
+.pron{font-size:15px;color:var(--accent);margin:2px 0 0;letter-spacing:.01em}
+.tag.t{background:var(--warn-soft);color:var(--warn)}
+.big.phrase{font-size:26px}
+.blank{display:inline-block;min-width:72px;border-bottom:3px solid var(--accent);margin:0 4px}
+.filled{color:var(--accent);font-weight:700;border-bottom:3px solid var(--accent);margin:0 2px}
+.forms{background:var(--bg);border-radius:12px;padding:10px 12px}
+.forms b{font-size:19px}
+.use{padding-top:10px;border-top:1px solid var(--line)}
+.ulabel{display:inline-block;font-size:12px;font-weight:600;color:var(--sub);background:var(--bg);border-radius:6px;padding:1px 6px;margin-bottom:2px}
+.sec{font-size:13px;font-weight:700;color:var(--sub);margin:4px 0 0}
 .del{border:0;background:transparent;color:var(--warn);min-width:44px;min-height:44px;cursor:pointer;font-size:14px}
 </style>
 </head>
@@ -122,15 +132,18 @@ label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
       </div>
       <div>
         <div class="chips" id="filter">
-          <button class="chip" data-f="all">전체</button>
+          <button class="chip" data-f="all">기본 단어</button>
           <button class="chip" data-f="v">동사</button>
           <button class="chip" data-f="n">명사</button>
+          <button class="chip" data-f="t">✈️ 여행 회화</button>
         </div>
       </div>
       <div class="menu stack">
         <button class="btn primary" id="b-study"><span class="em">📚</span><span>오늘의 학습<small id="study-sub" style="color:inherit;opacity:.85"></small></span></button>
         <button class="btn" data-go="quiz"><span class="em">🎧</span><span>듣기 퀴즈<small>소리를 듣고 뜻을 골라요</small></span></button>
         <button class="btn" data-go="shadow"><span class="em">🗣️</span><span>문장 따라 말하기<small>예문을 듣고 똑같이 말해요</small></span></button>
+        <button class="btn" data-go="blank"><span class="em">✏️</span><span>동사 빈칸 채우기<small>문장에 맞는 동사를 골라요</small></span></button>
+        <button class="btn" data-go="irr"><span class="em">🔁</span><span>불규칙 동사<small>go – went – gone 과거형 익히기</small></span></button>
         <button class="btn" data-go="list"><span class="em">📖</span><span>단어장<small>전체 단어 보기, 내 단어 추가</small></span></button>
       </div>
       <p class="tip" id="install-tip">아이폰: Safari 아래쪽 공유 버튼 → <b>홈 화면에 추가</b>를 누르면 앱처럼 바로 열 수 있어요.</p>
@@ -153,8 +166,15 @@ label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
       </div>
 
       <div id="st-ans" class="stack hide">
-        <div class="line"><div class="grow big" id="st-en"></div><button class="speak" id="st-say" aria-label="단어 듣기">🔊</button></div>
-        <div class="line"><div class="grow"><p class="ex" id="st-ex"></p><p class="exko" id="st-exko"></p></div><button class="speak" id="st-sayx" aria-label="예문 듣기">🔊</button></div>
+        <div class="line"><div class="grow"><div class="big" id="st-en"></div><p class="pron" id="st-enp"></p></div><button class="speak" id="st-say" aria-label="듣기">🔊</button></div>
+        <div class="line forms" id="st-forms"><div class="grow">
+          <div class="muted small">현재 – 과거 – 과거분사 <span class="tag t" id="st-firr">불규칙</span></div>
+          <b id="st-f0"></b> – <b id="st-f1"></b> – <b id="st-f2"></b>
+          <p class="pron" id="st-fp"></p></div>
+          <button class="speak" id="st-sayf" aria-label="변화형 듣기">🔊</button></div>
+        <div class="line" id="st-exrow"><div class="grow"><p class="ex" id="st-ex"></p><p class="pron" id="st-exp"></p><p class="exko" id="st-exko"></p></div><button class="speak" id="st-sayx" aria-label="예문 듣기">🔊</button></div>
+        <p class="sec" id="st-useshead">이렇게도 써요</p>
+        <div id="st-uses" class="stack"></div>
         <div class="row grade">
           <button class="btn no" data-g="0">몰랐어요<small>곧 다시</small></button>
           <button class="btn mid" data-g="1">헷갈려요<small>내일</small></button>
@@ -179,6 +199,7 @@ label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
       <p class="muted small center" style="margin:0">듣고 알맞은 뜻을 고르세요</p>
       <button class="mic" id="qz-play" aria-label="다시 듣기" style="font-size:30px">🔊</button>
       <div id="qz-word" class="big center hide"></div>
+      <p id="qz-pron" class="pron center hide" style="margin-top:-6px"></p>
       <div class="choices stack" id="qz-choices"></div>
       <button class="btn primary hide" id="qz-next">다음</button>
     </div>
@@ -195,7 +216,7 @@ label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
     <header class="top"><button class="iconbtn left" data-go="home">← 홈</button><h1 class="center" id="sh-count"></h1><span style="min-width:44px"></span></header>
     <div class="progress"><i id="sh-bar"></i></div>
     <div class="card stack" id="sh-card">
-      <div class="line"><div class="grow"><p class="ex" id="sh-ex" style="font-size:21px;font-weight:600"></p><p class="exko" id="sh-exko"></p></div><button class="speak" id="sh-say" aria-label="문장 듣기">🔊</button></div>
+      <div class="line"><div class="grow"><p class="ex" id="sh-ex" style="font-size:21px;font-weight:600"></p><p class="pron" id="sh-exp"></p><p class="exko" id="sh-exko"></p></div><button class="speak" id="sh-say" aria-label="문장 듣기">🔊</button></div>
       <div class="row">
         <button class="chip" id="sh-slow" style="flex:none">천천히 듣기</button>
         <button class="chip" id="sh-hide" style="flex:none">문장 가리기</button>
@@ -212,6 +233,44 @@ label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
       <div class="ko">잘했어요!</div>
       <p class="muted" id="sh-summary"></p>
       <button class="btn primary" id="sh-again">새 문장으로 더 하기</button>
+      <button class="btn" data-go="home">홈으로</button>
+    </div>
+  </section>
+
+  <!-- 빈칸 채우기 -->
+  <section id="v-blank" class="hide">
+    <header class="top"><button class="iconbtn left" data-go="home">← 홈</button><h1 class="center" id="bl-count"></h1><span style="min-width:44px"></span></header>
+    <div class="progress"><i id="bl-bar"></i></div>
+    <div class="card stack" id="bl-card">
+      <p class="muted small" style="margin:0">빈칸에 알맞은 동사를 고르세요</p>
+      <div class="line"><div class="grow"><p class="ex" id="bl-q" style="font-size:21px;font-weight:600;line-height:1.7"></p><p class="pron hide" id="bl-pron"></p><p class="exko" id="bl-ko"></p></div><button class="speak" id="bl-say" aria-label="문장 듣기">🔊</button></div>
+      <p class="muted small" id="bl-hint" style="margin:0"></p>
+      <div class="choices stack" id="bl-choices"></div>
+      <button class="btn primary hide" id="bl-next">다음</button>
+    </div>
+    <div id="bl-done" class="card stack center hide">
+      <div class="ko" id="bl-score"></div>
+      <p class="muted">틀린 동사는 오늘의 학습에 다시 나와요.</p>
+      <button class="btn primary" id="bl-again">한 번 더</button>
+      <button class="btn" data-go="home">홈으로</button>
+    </div>
+  </section>
+
+  <!-- 불규칙 동사 -->
+  <section id="v-irr" class="hide">
+    <header class="top"><button class="iconbtn left" data-go="home">← 홈</button><h1 class="center" id="ir-count"></h1><span style="min-width:44px"></span></header>
+    <div class="progress"><i id="ir-bar"></i></div>
+    <div class="card stack" id="ir-card">
+      <div><div class="big" id="ir-base"></div><p class="pron" id="ir-basep"></p><p class="muted" id="ir-ko" style="margin:2px 0 0"></p></div>
+      <p class="ko" id="ir-ask" style="font-size:20px"></p>
+      <div class="choices stack" id="ir-choices"></div>
+      <div class="line forms hide" id="ir-ans"><div class="grow"><b id="ir-forms"></b><p class="pron" id="ir-fp"></p></div><button class="speak" id="ir-say" aria-label="듣기">🔊</button></div>
+      <button class="btn primary hide" id="ir-next">다음</button>
+    </div>
+    <div id="ir-done" class="card stack center hide">
+      <div class="ko" id="ir-score"></div>
+      <p class="muted">소리 내어 "go, went, gone"처럼 세 번씩 말해 보세요.</p>
+      <button class="btn primary" id="ir-again">한 번 더</button>
       <button class="btn" data-go="home">홈으로</button>
     </div>
   </section>
@@ -256,6 +315,7 @@ label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
 
 </div>
 <script src="words.js"></script>
+<script src="pron.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -177,3 +177,218 @@ window.WORDS = [
   { e: "schedule", k: "일정", p: "n", x: "My schedule is full this week.", xk: "이번 주는 일정이 꽉 찼어." },
   { e: "break", k: "휴식", p: "n", x: "Let's take a break.", xk: "잠깐 쉬자." }
 ];
+
+// 동사 변화형(f: [과거, 과거분사])과 쓰임별 예문(u: [쓰임, 예문, 예문 뜻])
+window.VERB_EXTRA = {
+  "get": { f: ["got", "gotten"], u: [
+    ["도착하다", "What time did you get home?", "집에 몇 시에 도착했어?"],
+    ["~해지다", "It's getting cold.", "날이 추워지고 있어."],
+    ["이해하다", "I don't get it.", "무슨 말인지 모르겠어."]] },
+  "take": { f: ["took", "taken"], u: [
+    ["(교통수단을) 타다", "I took a taxi.", "택시 탔어."],
+    ["가져가다", "Take your umbrella.", "우산 가져가."],
+    ["(사진을) 찍다", "Can I take a picture?", "사진 찍어도 돼요?"]] },
+  "make": { f: ["made", "made"], u: [
+    ["(실수를) 하다", "I made a mistake.", "실수했어."],
+    ["~하게 만들다", "It makes me happy.", "그러면 기분이 좋아져."],
+    ["(돈을) 벌다", "He makes good money.", "그 사람 돈 잘 벌어."]] },
+  "have": { f: ["had", "had"], u: [
+    ["가지고 있다", "I have two sisters.", "나는 자매가 둘 있어."],
+    ["(시간을) 보내다", "Have a good weekend!", "주말 잘 보내!"],
+    ["~해야 하다", "I have to go now.", "나 이제 가야 해."]] },
+  "go": { f: ["went", "gone"], u: [
+    ["(일이) 되어 가다", "How did it go?", "어떻게 됐어?"],
+    ["~하러 가다", "Let's go shopping.", "쇼핑 가자."]] },
+  "come": { f: ["came", "come"], u: [
+    ["같이 가다", "Do you want to come with me?", "나랑 같이 갈래?"],
+    ["재촉할 때", "Come on, let's go!", "자, 가자!"]] },
+  "want": { f: ["wanted", "wanted"], u: [
+    ["~하고 싶다", "I want to go home.", "집에 가고 싶어."]] },
+  "need": { f: ["needed", "needed"], u: [
+    ["~해야 하다", "I need to go to bed early.", "일찍 자야 해."]] },
+  "like": { f: ["liked", "liked"], u: [
+    ["~하는 걸 좋아하다", "I like to cook on weekends.", "주말에 요리하는 걸 좋아해."],
+    ["(정중하게) 원하다", "I'd like a coffee, please.", "커피 한 잔 주세요."]] },
+  "know": { f: ["knew", "known"], u: [
+    ["알고 지내다", "I know her from work.", "그녀는 회사에서 알게 됐어."],
+    ["말을 꺼낼 때", "You know what?", "있잖아."]] },
+  "think": { f: ["thought", "thought"], u: [
+    ["~할까 생각 중이다", "I'm thinking about moving.", "이사할까 생각 중이야."],
+    ["반대할 때", "I don't think so.", "난 그렇게 생각 안 해."]] },
+  "say": { f: ["said", "said"], u: [
+    ["표현을 물을 때", "How do you say this in English?", "이거 영어로 어떻게 말해?"]] },
+  "tell": { f: ["told", "told"], u: [
+    ["~하라고 하다", "My boss told me to wait.", "상사가 기다리라고 했어."],
+    ["구별하다", "I can't tell the difference.", "차이를 모르겠어."]] },
+  "talk": { f: ["talked", "talked"], u: [
+    ["대화하다", "We talked for hours.", "우리 몇 시간 동안 얘기했어."]] },
+  "ask": { f: ["asked", "asked"], u: [
+    ["부탁하다", "I asked him for help.", "그에게 도와 달라고 부탁했어."]] },
+  "see": { f: ["saw", "seen"], u: [
+    ["알겠다", "I see.", "그렇구나."],
+    ["사귀다", "Are you seeing anyone?", "만나는 사람 있어?"],
+    ["생각해 보다", "Let me see.", "어디 보자."]] },
+  "look": { f: ["looked", "looked"], u: [
+    ["쳐다보다", "Look at this!", "이것 좀 봐!"],
+    ["어울려 보이다", "It looks good on you.", "너한테 잘 어울린다."]] },
+  "watch": { f: ["watched", "watched"], u: [
+    ["조심하다", "Watch your step.", "발밑 조심하세요."]] },
+  "hear": { f: ["heard", "heard"], u: [
+    ["소식을 듣다", "Did you hear about Tom?", "톰 소식 들었어?"],
+    ["~라고 듣다", "I heard it's a good movie.", "그거 좋은 영화라던데."]] },
+  "listen": { f: ["listened", "listened"], u: [] },
+  "feel": { f: ["felt", "felt"], u: [
+    ["~가 당기다", "I feel like pizza tonight.", "오늘 밤엔 피자가 당겨."],
+    ["몸 상태를 물을 때", "How do you feel today?", "오늘 몸은 좀 어때?"]] },
+  "eat": { f: ["ate", "eaten"], u: [
+    ["외식하다", "Let's eat out tonight.", "오늘 밤에 외식하자."]] },
+  "drink": { f: ["drank", "drunk"], u: [
+    ["술을 마시다", "I don't drink.", "나는 술 안 마셔."]] },
+  "buy": { f: ["bought", "bought"], u: [
+    ["사 주다", "Let me buy you lunch.", "점심은 내가 살게."]] },
+  "pay": { f: ["paid", "paid"], u: [
+    ["(밥값을) 내다", "I'll pay for dinner.", "저녁은 내가 낼게."],
+    ["주의를 기울이다", "Pay attention, please.", "집중해 주세요."]] },
+  "use": { f: ["used", "used"], u: [
+    ["(화장실을) 쓰다", "Can I use the bathroom?", "화장실 좀 써도 될까요?"]] },
+  "find": { f: ["found", "found"], u: [
+    ["~라고 느끼다", "I find it boring.", "그거 지루하더라."]] },
+  "lose": { f: ["lost", "lost"], u: [
+    ["(경기에서) 지다", "We lost the game.", "우리 경기 졌어."],
+    ["(살이) 빠지다", "I lost weight.", "살 빠졌어."]] },
+  "put": { f: ["put", "put"], u: [
+    ["입다", "Put on your jacket.", "재킷 입어."]] },
+  "keep": { f: ["kept", "kept"], u: [
+    ["가지다", "Keep the change.", "잔돈은 가지세요."],
+    ["(약속을) 지키다", "I always keep my promises.", "나는 항상 약속을 지켜."]] },
+  "leave": { f: ["left", "left"], u: [
+    ["출발하다", "What time do you leave for work?", "몇 시에 출근해?"],
+    ["내버려 두다", "Leave me alone.", "나 좀 내버려 둬."]] },
+  "stay": { f: ["stayed", "stayed"], u: [
+    ["묵다", "We stayed at a nice hotel.", "우리 좋은 호텔에 묵었어."],
+    ["~한 상태로 있다", "Stay safe!", "조심히 지내!"]] },
+  "live": { f: ["lived", "lived"], u: [] },
+  "work": { f: ["worked", "worked"], u: [
+    ["효과가 있다", "This medicine really works.", "이 약 진짜 효과 있어."],
+    ["직장을 물을 때", "Where do you work?", "어디서 일하세요?"]] },
+  "study": { f: ["studied", "studied"], u: [] },
+  "learn": { f: ["learned", "learned"], u: [] },
+  "read": { f: ["read", "read"], u: [] },
+  "write": { f: ["wrote", "written"], u: [] },
+  "call": { f: ["called", "called"], u: [
+    ["다시 전화하다", "I'll call you back.", "다시 전화할게."],
+    ["~라고 부르다", "Just call me Jay.", "그냥 제이라고 불러."]] },
+  "help": { f: ["helped", "helped"], u: [
+    ["마음껏 먹다", "Help yourself.", "마음껏 드세요."]] },
+  "try": { f: ["tried", "tried"], u: [
+    ["입어 보다", "Can I try this on?", "이거 입어 봐도 돼요?"],
+    ["노력하다", "I'm trying to eat less.", "덜 먹으려고 노력 중이야."]] },
+  "start": { f: ["started", "started"], u: [] },
+  "finish": { f: ["finished", "finished"], u: [] },
+  "stop": { f: ["stopped", "stopped"], u: [
+    ["잠깐 들르다", "Let's stop by the store.", "가게에 잠깐 들르자."]] },
+  "open": { f: ["opened", "opened"], u: [] },
+  "close": { f: ["closed", "closed"], u: [] },
+  "wait": { f: ["waited", "waited"], u: [
+    ["몹시 기대하다", "I can't wait!", "너무 기대돼!"]] },
+  "walk": { f: ["walked", "walked"], u: [
+    ["산책시키다", "I walk my dog every morning.", "매일 아침 개를 산책시켜."]] },
+  "sleep": { f: ["slept", "slept"], u: [] },
+  "meet": { f: ["met", "met"], u: [
+    ["만나기로 하다", "Let's meet at the station.", "역에서 만나자."]] },
+  "visit": { f: ["visited", "visited"], u: [] },
+  "bring": { f: ["brought", "brought"], u: [
+    ["오게 하다", "What brings you here?", "여긴 어쩐 일이야?"]] },
+  "send": { f: ["sent", "sent"], u: [] },
+  "wear": { f: ["wore", "worn"], u: [
+    ["(안경을) 쓰다", "She wears glasses.", "그녀는 안경을 써."]] },
+  "play": { f: ["played", "played"], u: [
+    ["연주하다", "Do you play any instruments?", "연주하는 악기 있어?"]] },
+  "enjoy": { f: ["enjoyed", "enjoyed"], u: [] },
+  "travel": { f: ["traveled", "traveled"], u: [] },
+  "drive": { f: ["drove", "driven"], u: [] },
+  "change": { f: ["changed", "changed"], u: [
+    ["(옷을) 갈아입다", "Let me change my clothes.", "옷 좀 갈아입을게."],
+    ["(차를) 갈아타다", "Change trains at Seoul Station.", "서울역에서 갈아타세요."]] },
+  "choose": { f: ["chose", "chosen"], u: [] },
+  "remember": { f: ["remembered", "remembered"], u: [] },
+  "forget": { f: ["forgot", "forgotten"], u: [] },
+  "understand": { f: ["understood", "understood"], u: [] },
+  "mean": { f: ["meant", "meant"], u: [
+    ["일부러 하다", "I didn't mean it.", "일부러 그런 거 아니야."]] },
+  "worry": { f: ["worried", "worried"], u: [] },
+  "hope": { f: ["hoped", "hoped"], u: [] },
+  "plan": { f: ["planned", "planned"], u: [] },
+  "check": { f: ["checked", "checked"], u: [] },
+  "show": { f: ["showed", "shown"], u: [] },
+  "rest": { f: ["rested", "rested"], u: [] },
+  "spend": { f: ["spent", "spent"], u: [
+    ["(돈을) 쓰다", "How much did you spend?", "얼마 썼어?"]] },
+  "move": { f: ["moved", "moved"], u: [] },
+  "happen": { f: ["happened", "happened"], u: [
+    ["흔한 일이다", "It happens.", "그럴 수도 있지."]] },
+  "agree": { f: ["agreed", "agreed"], u: [] },
+  "decide": { f: ["decided", "decided"], u: [] },
+  "order": { f: ["ordered", "ordered"], u: [] },
+  "recommend": { f: ["recommended", "recommended"], u: [] },
+  "sound": { f: ["sounded", "sounded"], u: [] },
+  "miss": { f: ["missed", "missed"], u: [
+    ["그리워하다", "I miss you.", "보고 싶어."]] },
+  "get up": { f: ["got up", "gotten up"], u: [] },
+  "pick up": { f: ["picked up", "picked up"], u: [] },
+  "find out": { f: ["found out", "found out"], u: [] },
+  "look for": { f: ["looked for", "looked for"], u: [] },
+  "hang out": { f: ["hung out", "hung out"], u: [] },
+  "give up": { f: ["gave up", "given up"], u: [] },
+  "come back": { f: ["came back", "come back"], u: [] },
+  "turn on": { f: ["turned on", "turned on"], u: [] },
+  "turn off": { f: ["turned off", "turned off"], u: [] },
+  "check in": { f: ["checked in", "checked in"], u: [] },
+  "take care of": { f: ["took care of", "taken care of"], u: [] }
+};
+
+// 여행 회화 (s: 상황)
+window.TRAVEL = [
+  { s: "공항·기내", e: "Window seat, please.", k: "창가 자리로 주세요.", x: "Can we sit together?", xk: "같이 앉을 수 있나요?" },
+  { s: "공항·기내", e: "I'm here on vacation.", k: "휴가로 왔어요. (입국 심사)", x: "I'm staying for five days.", xk: "5일 동안 있을 거예요." },
+  { s: "공항·기내", e: "Where is the baggage claim?", k: "짐 찾는 곳이 어디예요?", x: "My bag didn't come out.", xk: "제 가방이 안 나왔어요." },
+  { s: "공항·기내", e: "Can I carry this on?", k: "이거 기내에 들고 타도 되나요?", x: "Do I need to check this bag?", xk: "이 가방 부쳐야 하나요?" },
+  { s: "공항·기내", e: "How long is the flight?", k: "비행시간이 얼마나 돼요?", x: "Is the flight on time?", xk: "비행기 제시간에 출발하나요?" },
+  { s: "공항·기내", e: "Can I get a blanket?", k: "담요 좀 받을 수 있을까요?", x: "Chicken, please.", xk: "(기내식) 치킨으로 주세요." },
+  { s: "호텔", e: "I'd like to check in.", k: "체크인하려고요.", x: "I have a reservation under Kim.", xk: "김으로 예약했어요." },
+  { s: "호텔", e: "What time is checkout?", k: "체크아웃이 몇 시예요?", x: "Can I check out late?", xk: "늦게 체크아웃해도 되나요?" },
+  { s: "호텔", e: "Is breakfast included?", k: "조식 포함인가요?", x: "What time is breakfast?", xk: "조식은 몇 시예요?" },
+  { s: "호텔", e: "Can you keep my bags?", k: "짐 좀 맡아 주실 수 있나요?", x: "I'll be back at five.", xk: "5시에 돌아올게요." },
+  { s: "호텔", e: "The Wi-Fi isn't working.", k: "와이파이가 안 돼요.", x: "What's the Wi-Fi password?", xk: "와이파이 비밀번호가 뭐예요?" },
+  { s: "호텔", e: "Could I get some more towels?", k: "수건 좀 더 주실 수 있나요?", x: "The air conditioner is too loud.", xk: "에어컨 소리가 너무 커요." },
+  { s: "식당·카페", e: "A table for two, please.", k: "두 명 자리 부탁해요.", x: "How long is the wait?", xk: "얼마나 기다려야 해요?" },
+  { s: "식당·카페", e: "What's popular here?", k: "여기서 뭐가 인기 있어요?", x: "I'll have this one.", xk: "이걸로 할게요." },
+  { s: "식당·카페", e: "No ice, please.", k: "얼음 빼 주세요.", x: "Not too spicy, please.", xk: "너무 맵지 않게 해 주세요." },
+  { s: "식당·카페", e: "Can I get this to go?", k: "이거 포장되나요?", x: "Can I get a box for this?", xk: "남은 거 담을 용기 좀 주세요." },
+  { s: "식당·카페", e: "Check, please.", k: "계산서 주세요.", x: "Can we pay separately?", xk: "따로 계산해도 돼요?" },
+  { s: "식당·카페", e: "I'm allergic to nuts.", k: "저 견과류 알레르기 있어요.", x: "Does this have nuts in it?", xk: "이거 견과류 들어 있어요?" },
+  { s: "식당·카페", e: "Can I get an iced latte?", k: "아이스 라테 하나 주세요.", x: "A large one, please.", xk: "큰 걸로 주세요." },
+  { s: "식당·카페", e: "For here or to go?", k: "드시고 가세요, 가져가세요?", x: "To go, please.", xk: "가져갈게요." },
+  { s: "쇼핑", e: "I'm just looking.", k: "그냥 구경하는 거예요.", x: "Thanks, I'll come back later.", xk: "고마워요, 나중에 다시 올게요." },
+  { s: "쇼핑", e: "How much is this?", k: "이거 얼마예요?", x: "Can you give me a discount?", xk: "좀 깎아 주실 수 있어요?" },
+  { s: "쇼핑", e: "Do you have this in black?", k: "이거 검은색 있어요?", x: "Do you have a smaller size?", xk: "더 작은 사이즈 있어요?" },
+  { s: "쇼핑", e: "Do you take credit cards?", k: "신용카드 되나요?", x: "Can I get a tax refund?", xk: "세금 환급 받을 수 있나요?" },
+  { s: "쇼핑", e: "I'll take it.", k: "이걸로 살게요.", x: "Can you wrap it, please?", xk: "포장해 주실 수 있나요?" },
+  { s: "길·교통", e: "How do I get to the station?", k: "역에 어떻게 가요?", x: "Is it far from here?", xk: "여기서 멀어요?" },
+  { s: "길·교통", e: "Can you show me on the map?", k: "지도에서 보여 주실 수 있어요?", x: "I'm lost.", xk: "길을 잃었어요." },
+  { s: "길·교통", e: "Which bus goes downtown?", k: "시내 가는 버스가 뭐예요?", x: "Where is the bus stop?", xk: "버스 정류장이 어디예요?" },
+  { s: "길·교통", e: "One ticket to London, please.", k: "런던 가는 표 한 장 주세요.", x: "Round trip, please.", xk: "왕복으로 주세요." },
+  { s: "길·교통", e: "Take me to this address, please.", k: "(택시) 이 주소로 가 주세요.", x: "Can you stop here?", xk: "여기서 세워 주실래요?" },
+  { s: "길·교통", e: "How long does it take?", k: "얼마나 걸려요?", x: "Do I need to transfer?", xk: "갈아타야 하나요?" },
+  { s: "길·교통", e: "Is this seat taken?", k: "이 자리 주인 있어요?", x: "Excuse me, this is my stop.", xk: "실례합니다, 저 여기서 내려요." },
+  { s: "관광", e: "Could you take our picture?", k: "저희 사진 좀 찍어 주실래요?", x: "One more, please.", xk: "한 장만 더요." },
+  { s: "관광", e: "What time does it open?", k: "몇 시에 열어요?", x: "What time does it close?", xk: "몇 시에 닫아요?" },
+  { s: "관광", e: "How much is the entrance fee?", k: "입장료가 얼마예요?", x: "Two adults, please.", xk: "어른 두 명이요." },
+  { s: "관광", e: "Is there a tour in Korean?", k: "한국어 투어 있어요?", x: "Can I get a map?", xk: "지도 받을 수 있어요?" },
+  { s: "관광", e: "Where is the restroom?", k: "화장실이 어디예요?", x: "Is it free?", xk: "무료예요?" },
+  { s: "도움 요청", e: "I lost my passport.", k: "여권을 잃어버렸어요.", x: "Where is the police station?", xk: "경찰서가 어디예요?" },
+  { s: "도움 요청", e: "I don't feel well.", k: "몸이 안 좋아요.", x: "Is there a pharmacy near here?", xk: "근처에 약국 있어요?" },
+  { s: "도움 요청", e: "Can you speak more slowly?", k: "좀 천천히 말해 주실래요?", x: "Could you say that again?", xk: "다시 한번 말해 주실래요?" },
+  { s: "도움 요청", e: "I think there's a mistake.", k: "뭔가 잘못된 것 같아요.", x: "I didn't order this.", xk: "이거 안 시켰어요." },
+  { s: "도움 요청", e: "Excuse me, can I ask you something?", k: "실례지만 뭐 좀 여쭤봐도 될까요?", x: "Thank you so much for your help.", xk: "도와주셔서 정말 감사해요." }
+];
