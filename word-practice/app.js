@@ -1,0 +1,576 @@
+(function () {
+  "use strict";
+
+  // ---------- 저장소 ----------
+  var KEY = "wordPractice.v1";
+  var INTERVALS = [0, 1, 2, 4, 7, 14, 30]; // 칸(box)별 다음 복습까지 일수
+  var LEARNED_BOX = 3;
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return null;
+  }
+  var S = load() || {};
+  S.cards = S.cards || {};
+  S.custom = S.custom || [];
+  S.settings = Object.assign({ newPerDay: 5, rate: 0.85, voice: "", mic: "auto", filter: "all" }, S.settings || {});
+  S.daily = S.daily || { date: "", newDone: 0 };
+  S.streak = S.streak || { last: "", count: 0 };
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  }
+
+  // ---------- 날짜 ----------
+  function dayStr(d) {
+    d = d || new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return dayStr(d); }
+  function today() { return dayStr(); }
+  function ensureDaily() {
+    if (S.daily.date !== today()) { S.daily = { date: today(), newDone: 0 }; save(); }
+  }
+  function touchStreak() {
+    var t = today();
+    if (S.streak.last === t) return;
+    S.streak.count = S.streak.last === addDays(-1) ? S.streak.count + 1 : 1;
+    S.streak.last = t;
+    save();
+  }
+  function streakNow() {
+    return (S.streak.last === today() || S.streak.last === addDays(-1)) ? S.streak.count : 0;
+  }
+
+  // ---------- 단어 ----------
+  function allWords() {
+    var base = window.WORDS.map(function (w) { return Object.assign({ id: w.p + ":" + w.e }, w); });
+    return S.custom.concat(base);
+  }
+  function inFilter(w) {
+    var f = S.settings.filter;
+    if (f === "all") return true;
+    return w.p === f;
+  }
+  function cardOf(w) { return S.cards[w.id]; }
+  function posLabel(p) { return p === "v" ? "동사" : p === "n" ? "명사" : "표현"; }
+
+  // ---------- 화면 전환 ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var views = ["home", "study", "quiz", "shadow", "list", "settings"];
+  function go(v) {
+    stopListening();
+    try { speechSynthesis.cancel(); } catch (e) {}
+    views.forEach(function (name) { $("v-" + name).classList.toggle("hide", name !== v); });
+    window.scrollTo(0, 0);
+    if (v === "home") renderHome();
+    if (v === "study") startStudy();
+    if (v === "quiz") startQuiz();
+    if (v === "shadow") startShadow();
+    if (v === "list") renderList();
+    if (v === "settings") renderSettings();
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-go]");
+    if (t) go(t.getAttribute("data-go"));
+  });
+
+  // ---------- 음성 출력 (TTS) ----------
+  var voices = [];
+  function loadVoices() {
+    try {
+      voices = speechSynthesis.getVoices().filter(function (v) { return /^en[-_]/i.test(v.lang); });
+    } catch (e) { voices = []; }
+  }
+  if ("speechSynthesis" in window) {
+    loadVoices();
+    speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", loadVoices);
+  }
+  function pickVoice() {
+    if (!voices.length) loadVoices();
+    var chosen = voices.find(function (v) { return v.voiceURI === S.settings.voice; });
+    if (chosen) return chosen;
+    var us = voices.filter(function (v) { return /en[-_]US/i.test(v.lang); });
+    return us.find(function (v) { return /Samantha|Alex|Ava|Allison/i.test(v.name); }) || us[0] || voices[0] || null;
+  }
+  function say(text, rate) {
+    if (!("speechSynthesis" in window)) return;
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      var v = pickVoice();
+      if (v) u.voice = v;
+      u.lang = v ? v.lang : "en-US";
+      u.rate = rate || Number(S.settings.rate) || 0.85;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // ---------- 음성 인식 ----------
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var micBroken = false;
+  var rec = null, recTimer = null;
+  function micUsable() { return !!SR && !micBroken && S.settings.mic !== "self"; }
+  function stopListening() {
+    if (recTimer) { clearTimeout(recTimer); recTimer = null; }
+    if (rec) { try { rec.abort(); } catch (e) {} rec = null; }
+    document.querySelectorAll(".mic.on").forEach(function (m) { m.classList.remove("on"); });
+  }
+  // onDone(alternatives: string[]) / onFail(message)
+  function listen(btn, onDone, onFail) {
+    if (rec) { try { rec.stop(); } catch (e) {} return; } // 다시 누르면 멈춤
+    try { speechSynthesis.cancel(); } catch (e) {}
+    var r = new SR();
+    rec = r;
+    r.lang = "en-US";
+    r.interimResults = false;
+    r.continuous = false;
+    r.maxAlternatives = 5;
+    var got = false;
+    btn.classList.add("on");
+    r.onresult = function (ev) {
+      got = true;
+      var alts = [];
+      for (var i = 0; i < ev.results.length; i++) {
+        for (var j = 0; j < ev.results[i].length; j++) alts.push(ev.results[i][j].transcript);
+      }
+      finish();
+      onDone(alts);
+    };
+    r.onerror = function (ev) {
+      var code = ev && ev.error;
+      finish();
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        micBroken = true;
+        onFail("마이크를 쓸 수 없어요. 설정에서 마이크 권한을 허용하거나, '스스로 확인'으로 해 주세요.", true);
+      } else if (code === "no-speech") {
+        onFail("소리가 안 들렸어요. 마이크를 누르고 또박또박 말해 보세요.");
+      } else if (code !== "aborted") {
+        onFail("인식이 잘 안 됐어요. 다시 해 볼까요?");
+      }
+    };
+    r.onend = function () {
+      if (!got && rec === r) { finish(); onFail("잘 못 들었어요. 다시 해 볼까요?"); }
+    };
+    function finish() {
+      if (recTimer) { clearTimeout(recTimer); recTimer = null; }
+      btn.classList.remove("on");
+      if (rec === r) rec = null;
+    }
+    try { r.start(); } catch (e) { finish(); micBroken = true; onFail("이 기기에서는 마이크 확인이 안 돼요. '정답 보기'로 스스로 확인해 주세요.", true); return; }
+    recTimer = setTimeout(function () { try { r.stop(); } catch (e) {} }, 9000);
+  }
+
+  // ---------- 비교 ----------
+  var NUM = { "0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine", "10": "ten", "11": "eleven", "12": "twelve", "20": "twenty" };
+  function tokens(s) {
+    return String(s).toLowerCase()
+      .replace(/[’‘]/g, "'")
+      .replace(/[^a-z0-9' ]+/g, " ")
+      .split(/\s+/).filter(Boolean)
+      .map(function (t) { return NUM[t] || t; });
+  }
+  function sameWord(target, heard) {
+    if (target === heard) return true;
+    var stem = target.replace(/e$/, "");
+    return ["s", "es", "ed", "d", "ing"].some(function (suf) {
+      return heard === target + suf || heard === stem + suf;
+    });
+  }
+  function containsPhrase(alts, phrase) {
+    var tw = tokens(phrase);
+    return alts.some(function (a) {
+      var hw = tokens(a);
+      for (var i = 0; i + tw.length <= hw.length; i++) {
+        var ok = true;
+        for (var j = 0; j < tw.length; j++) if (!sameWord(tw[j], hw[i + j])) { ok = false; break; }
+        if (ok) return true;
+      }
+      return false;
+    });
+  }
+  // 예문 단어 하나하나가 들렸는지
+  function compareSentence(target, alts) {
+    var tw = String(target).split(/\s+/);
+    var best = null;
+    alts.forEach(function (a) {
+      var heard = tokens(a);
+      var marks = tw.map(function (w) {
+        var t = tokens(w)[0];
+        if (!t) return true;
+        return heard.some(function (h) { return sameWord(t, h) || sameWord(h, t); });
+      });
+      var score = marks.filter(Boolean).length / marks.length;
+      if (!best || score > best.score) best = { score: score, marks: marks, heard: a };
+    });
+    if (!best) best = { score: 0, marks: tw.map(function () { return false; }), heard: "" };
+    return { words: tw, marks: best.marks, score: best.score, heard: best.heard };
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
+  }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  // ---------- 홈 ----------
+  function dueList() {
+    var t = today();
+    return allWords().filter(function (w) { var c = cardOf(w); return inFilter(w) && c && c.due <= t; });
+  }
+  function newList() {
+    return allWords().filter(function (w) { return inFilter(w) && !cardOf(w); });
+  }
+  function newLeft() { ensureDaily(); return Math.max(0, Number(S.settings.newPerDay) - S.daily.newDone); }
+  function renderHome() {
+    ensureDaily();
+    var due = dueList().length;
+    var learned = allWords().filter(function (w) { var c = cardOf(w); return c && c.box >= LEARNED_BOX; }).length;
+    $("s-due").textContent = due;
+    $("s-learned").textContent = learned;
+    $("s-streak").textContent = streakNow();
+    document.querySelectorAll("#filter .chip").forEach(function (c) {
+      c.setAttribute("aria-pressed", String(c.getAttribute("data-f") === S.settings.filter));
+    });
+    var nn = Math.min(newLeft(), newList().length);
+    $("study-sub").textContent = (due || nn) ? "복습 " + due + "개 · 새 단어 " + nn + "개" : "오늘 할 단어를 다 했어요. 더 하려면 설정에서 새 단어 수를 늘려요.";
+    var standalone = window.navigator.standalone || window.matchMedia("(display-mode: standalone)").matches;
+    $("install-tip").classList.toggle("hide", !!standalone);
+  }
+  $("filter").addEventListener("click", function (e) {
+    var c = e.target.closest(".chip");
+    if (!c) return;
+    S.settings.filter = c.getAttribute("data-f");
+    save();
+    renderHome();
+  });
+  $("b-study").addEventListener("click", function () { go("study"); });
+
+  // ---------- 오늘의 학습 ----------
+  var st = null;
+  function startStudy() {
+    ensureDaily();
+    var due = shuffle(dueList()).slice(0, 30);
+    var fresh = newList().slice(0, newLeft());
+    st = { queue: due.concat(fresh), total: due.length + fresh.length, done: 0, again: {}, stats: [0, 0, 0] };
+    $("st-done").classList.add("hide");
+    $("st-card").classList.remove("hide");
+    if (!st.queue.length) return finishStudy();
+    showStudyCard();
+  }
+  function showStudyCard() {
+    var w = st.queue[0];
+    st.cur = w;
+    $("st-count").textContent = (st.done + 1) + " / " + st.total;
+    $("st-bar").style.width = (st.done / st.total * 100) + "%";
+    var tag = $("st-tag");
+    tag.textContent = posLabel(w.p) + (cardOf(w) ? "" : " · 새 단어");
+    tag.className = "tag" + (w.p === "n" ? " n" : "");
+    $("st-ko").textContent = w.k;
+    $("st-en").textContent = w.e;
+    $("st-ex").textContent = w.x || "";
+    $("st-exko").textContent = w.xk || "";
+    $("st-sayx").classList.toggle("hide", !w.x);
+    var useMic = micUsable();
+    $("st-mic").classList.toggle("hide", !useMic);
+    $("st-q").textContent = useMic ? "영어로 말해 보세요. 마이크를 누르고 말하면 돼요." : "영어로 소리 내어 말해 본 다음 정답을 확인해요.";
+    $("st-heard").classList.add("hide");
+    $("st-ask").classList.remove("hide");
+    $("st-ans").classList.add("hide");
+    var c = cardOf(w);
+    var nextBox = Math.min((c ? c.box : 0) + 1, INTERVALS.length - 1);
+    $("st-next").textContent = INTERVALS[nextBox] + "일 뒤";
+  }
+  function revealStudy() {
+    stopListening();
+    $("st-ask").classList.add("hide");
+    $("st-ans").classList.remove("hide");
+    say(st.cur.e);
+  }
+  $("st-reveal").addEventListener("click", revealStudy);
+  $("st-say").addEventListener("click", function () { say(st.cur.e); });
+  $("st-sayx").addEventListener("click", function () { say(st.cur.x); });
+  $("st-mic").addEventListener("click", function () {
+    var box = $("st-heard");
+    listen($("st-mic"), function (alts) {
+      var ok = containsPhrase(alts, st.cur.e);
+      box.className = "result " + (ok ? "ok" : "no");
+      box.innerHTML = ok
+        ? "정답이에요! <b>" + esc(st.cur.e) + "</b>"
+        : "들린 말: “" + esc(alts[0] || "") + "” 한 번 더 해 보거나 정답을 확인해요.";
+      if (ok) setTimeout(revealStudy, 700);
+    }, function (msg, broken) {
+      box.className = "result mid";
+      box.textContent = msg;
+      if (broken) $("st-mic").classList.add("hide");
+    });
+  });
+  document.querySelector("#st-ans .grade").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-g]");
+    if (!b) return;
+    grade(Number(b.getAttribute("data-g")));
+  });
+  function grade(g) {
+    var w = st.queue.shift();
+    var c = cardOf(w);
+    if (!c) {
+      c = S.cards[w.id] = { box: 0, due: today(), right: 0, wrong: 0 };
+      ensureDaily();
+      S.daily.newDone++;
+    }
+    if (g === 2) {
+      c.box = Math.min(c.box + 1, INTERVALS.length - 1);
+      c.due = addDays(INTERVALS[c.box]);
+      c.right++;
+    } else if (g === 1) {
+      c.box = Math.max(1, c.box);
+      c.due = addDays(1);
+    } else {
+      c.box = 1;
+      c.due = today();
+      c.wrong++;
+      if (!st.again[w.id]) {            // 이번 학습 안에서 한 번 더
+        st.again[w.id] = true;
+        st.queue.splice(Math.min(3, st.queue.length), 0, w);
+        st.total++;
+      }
+    }
+    st.stats[g]++;
+    st.done++;
+    touchStreak();
+    save();
+    if (st.queue.length) showStudyCard(); else finishStudy();
+  }
+  function finishStudy() {
+    $("st-card").classList.add("hide");
+    $("st-done").classList.remove("hide");
+    $("st-bar").style.width = "100%";
+    $("st-count").textContent = "";
+    $("st-summary").textContent = st.total
+      ? "알았어요 " + st.stats[2] + " · 헷갈려요 " + st.stats[1] + " · 몰랐어요 " + st.stats[0]
+      : "지금은 복습할 단어가 없어요. 듣기 퀴즈나 문장 따라 말하기를 해 보세요.";
+  }
+
+  // ---------- 듣기 퀴즈 ----------
+  var qz = null;
+  function startQuiz() {
+    var words = allWords().filter(inFilter);
+    var seen = words.filter(function (w) { return cardOf(w); });
+    var pool = seen.length >= 8 ? seen : words.slice(0, Math.max(20, seen.length));
+    qz = { items: shuffle(pool).slice(0, 10), i: 0, right: 0 };
+    $("qz-done").classList.add("hide");
+    $("qz-card").classList.remove("hide");
+    showQuiz();
+  }
+  function showQuiz() {
+    var w = qz.items[qz.i];
+    $("qz-count").textContent = (qz.i + 1) + " / " + qz.items.length;
+    $("qz-bar").style.width = (qz.i / qz.items.length * 100) + "%";
+    $("qz-word").classList.add("hide");
+    $("qz-word").textContent = w.e;
+    $("qz-next").classList.add("hide");
+    var others = shuffle(allWords().filter(function (o) { return o.k !== w.k && (o.p === w.p || w.p === "x"); })).slice(0, 3);
+    var opts = shuffle([w].concat(others));
+    var box = $("qz-choices");
+    box.innerHTML = "";
+    opts.forEach(function (o) {
+      var b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = o.k;
+      b.addEventListener("click", function () { answerQuiz(b, o === w); });
+      box.appendChild(b);
+    });
+    say(w.e);
+  }
+  function answerQuiz(btn, ok) {
+    var w = qz.items[qz.i];
+    var btns = $("qz-choices").querySelectorAll(".btn");
+    btns.forEach(function (b) {
+      b.disabled = true;
+      if (b.textContent === w.k) b.classList.add("right");
+    });
+    if (!ok) {
+      btn.classList.add("wrong");
+      var c = cardOf(w);
+      if (c) { c.box = Math.max(1, c.box - 1); c.due = today(); c.wrong++; }
+    } else {
+      qz.right++;
+    }
+    touchStreak();
+    save();
+    $("qz-word").classList.remove("hide");
+    $("qz-next").classList.remove("hide");
+  }
+  $("qz-play").addEventListener("click", function () { say(qz.items[qz.i].e); });
+  $("qz-next").addEventListener("click", function () {
+    qz.i++;
+    if (qz.i < qz.items.length) return showQuiz();
+    $("qz-card").classList.add("hide");
+    $("qz-done").classList.remove("hide");
+    $("qz-bar").style.width = "100%";
+    $("qz-count").textContent = "";
+    $("qz-score").textContent = qz.items.length + "문제 중 " + qz.right + "개 맞았어요";
+  });
+  $("qz-again").addEventListener("click", startQuiz);
+
+  // ---------- 문장 따라 말하기 ----------
+  var sh = null;
+  function startShadow() {
+    var words = allWords().filter(function (w) { return inFilter(w) && w.x; });
+    var seen = words.filter(function (w) { return cardOf(w); });
+    // 최근에 공부한(복습일이 가까운) 단어의 예문을 우선
+    seen.sort(function (a, b) { return cardOf(a).due < cardOf(b).due ? -1 : 1; });
+    var pool = seen.length >= 5 ? seen.slice(0, 20) : words.slice(0, 15);
+    sh = { items: shuffle(pool).slice(0, 6), i: 0, good: 0, hidden: false };
+    $("sh-done").classList.add("hide");
+    $("sh-card").classList.remove("hide");
+    showShadow();
+  }
+  function showShadow() {
+    var w = sh.items[sh.i];
+    $("sh-count").textContent = (sh.i + 1) + " / " + sh.items.length;
+    $("sh-bar").style.width = (sh.i / sh.items.length * 100) + "%";
+    $("sh-ex").textContent = w.x;
+    $("sh-ex").style.visibility = sh.hidden ? "hidden" : "visible";
+    $("sh-exko").textContent = w.xk || "";
+    $("sh-res").classList.add("hide");
+    var useMic = micUsable();
+    $("sh-mic").classList.toggle("hide", !useMic);
+    $("sh-hint").textContent = useMic
+      ? "듣고 나서 마이크를 누르고 따라 말해요"
+      : "듣고 나서 소리 내어 세 번 따라 말해 보세요";
+    $("sh-retry").classList.toggle("hide", !useMic);
+    say(w.x);
+  }
+  $("sh-say").addEventListener("click", function () { say(sh.items[sh.i].x); });
+  $("sh-slow").addEventListener("click", function () { say(sh.items[sh.i].x, 0.6); });
+  $("sh-hide").addEventListener("click", function () {
+    sh.hidden = !sh.hidden;
+    $("sh-hide").setAttribute("aria-pressed", String(sh.hidden));
+    $("sh-ex").style.visibility = sh.hidden ? "hidden" : "visible";
+  });
+  $("sh-mic").addEventListener("click", function () {
+    var box = $("sh-res");
+    var w = sh.items[sh.i];
+    listen($("sh-mic"), function (alts) {
+      var r = compareSentence(w.x, alts);
+      var pct = Math.round(r.score * 100);
+      var html = r.words.map(function (word, i) {
+        return '<span class="' + (r.marks[i] ? "w-ok" : "w-no") + '">' + esc(word) + "</span>";
+      }).join(" ");
+      var msg = pct >= 90 ? "완벽해요!" : pct >= 60 ? "좋아요! 밑줄 친 단어만 한 번 더." : "한 번 더 들어 보고 따라 해요.";
+      box.className = "result " + (pct >= 90 ? "ok" : pct >= 60 ? "mid" : "no");
+      box.innerHTML = "<b>" + msg + "</b> (" + pct + "%)<br>" + html;
+      $("sh-ex").style.visibility = "visible";
+      if (pct >= 60 && !sh.items[sh.i].counted) { sh.items[sh.i].counted = true; sh.good++; }
+      touchStreak();
+    }, function (msg, broken) {
+      box.className = "result mid";
+      box.textContent = msg;
+      if (broken) showShadow();
+    });
+  });
+  $("sh-retry").addEventListener("click", function () { $("sh-res").classList.add("hide"); say(sh.items[sh.i].x); });
+  $("sh-next").addEventListener("click", function () {
+    stopListening();
+    if (!micUsable()) touchStreak();
+    sh.i++;
+    if (sh.i < sh.items.length) return showShadow();
+    $("sh-card").classList.add("hide");
+    $("sh-done").classList.remove("hide");
+    $("sh-bar").style.width = "100%";
+    $("sh-count").textContent = "";
+    $("sh-summary").textContent = micUsable()
+      ? sh.items.length + "문장 중 " + sh.good + "문장을 잘 따라 했어요."
+      : sh.items.length + "문장을 따라 말했어요.";
+  });
+  $("sh-again").addEventListener("click", startShadow);
+
+  // ---------- 단어장 ----------
+  function renderList() {
+    var q = $("ls-q").value.trim().toLowerCase();
+    var items = allWords().filter(function (w) {
+      return !q || w.e.toLowerCase().indexOf(q) >= 0 || w.k.indexOf(q) >= 0;
+    });
+    var html = items.map(function (w) {
+      var c = cardOf(w);
+      var box = c ? c.box : 0;
+      var dots = "";
+      for (var i = 1; i <= 5; i++) dots += '<i class="' + (box >= i ? "f" : "") + '"></i>';
+      return '<div class="item">' +
+        '<button class="speak" data-say="' + esc(w.e) + '" aria-label="듣기">🔊</button>' +
+        '<div class="grow" style="flex:1;min-width:0"><b>' + esc(w.e) + '</b> <span class="tag' + (w.p === "n" ? " n" : "") + '">' + posLabel(w.p) + "</span>" +
+        '<div class="muted small">' + esc(w.k) + "</div></div>" +
+        '<div class="dots" title="익힘 정도">' + dots + "</div>" +
+        (w.custom ? '<button class="del" data-del="' + esc(w.id) + '">삭제</button>' : "") +
+        "</div>";
+    }).join("");
+    $("ls-items").innerHTML = html || '<p class="muted center">찾는 단어가 없어요.</p>';
+  }
+  $("ls-q").addEventListener("input", renderList);
+  $("ls-items").addEventListener("click", function (e) {
+    var s = e.target.closest("[data-say]");
+    if (s) return say(s.getAttribute("data-say"));
+    var d = e.target.closest("[data-del]");
+    if (d && confirm("이 단어를 지울까요?")) {
+      var id = d.getAttribute("data-del");
+      S.custom = S.custom.filter(function (w) { return w.id !== id; });
+      delete S.cards[id];
+      save();
+      renderList();
+    }
+  });
+  $("ad-save").addEventListener("click", function () {
+    var e = $("ad-e").value.trim(), k = $("ad-k").value.trim();
+    if (!e || !k) { alert("영어와 뜻을 입력해 주세요."); return; }
+    S.custom.unshift({
+      id: "c:" + Date.now(), custom: true, e: e, k: k, p: $("ad-p").value,
+      x: $("ad-x").value.trim(), xk: $("ad-xk").value.trim()
+    });
+    save();
+    ["ad-e", "ad-k", "ad-x", "ad-xk"].forEach(function (id) { $(id).value = ""; });
+    renderList();
+    alert("추가했어요. 오늘의 학습에 새 단어로 나와요.");
+  });
+
+  // ---------- 설정 ----------
+  function renderSettings() {
+    $("se-new").value = String(S.settings.newPerDay);
+    $("se-rate").value = String(S.settings.rate);
+    $("se-mic").value = S.settings.mic;
+    loadVoices();
+    var sel = $("se-voice");
+    var cur = pickVoice();
+    sel.innerHTML = voices.length
+      ? voices.map(function (v) {
+          return '<option value="' + esc(v.voiceURI) + '"' + (cur && cur.voiceURI === v.voiceURI ? " selected" : "") + ">" + esc(v.name) + " (" + esc(v.lang) + ")</option>";
+        }).join("")
+      : "<option>기본 목소리</option>";
+    $("se-micinfo").textContent = !SR
+      ? "이 브라우저는 마이크 확인을 지원하지 않아요. 소리 내어 말한 뒤 스스로 확인하는 방식으로 진행돼요."
+      : micBroken
+        ? "마이크 확인이 막혀 있어요. 아이폰 설정 → Safari → 마이크, 그리고 설정 → 개인정보 보호 → 음성 인식을 확인해 주세요."
+        : "마이크를 누르고 말하면 맞게 말했는지 확인해 줘요.";
+  }
+  $("se-new").addEventListener("change", function () { S.settings.newPerDay = Number(this.value); save(); });
+  $("se-rate").addEventListener("change", function () { S.settings.rate = Number(this.value); save(); });
+  $("se-voice").addEventListener("change", function () { S.settings.voice = this.value; save(); });
+  $("se-mic").addEventListener("change", function () { S.settings.mic = this.value; if (this.value === "auto") micBroken = false; save(); renderSettings(); });
+  $("se-test").addEventListener("click", function () { say("Nice to meet you. How was your weekend?"); });
+  $("se-reset").addEventListener("click", function () {
+    if (!confirm("학습 기록과 내가 추가한 단어가 모두 지워져요. 계속할까요?")) return;
+    S.cards = {}; S.custom = []; S.daily = { date: today(), newDone: 0 }; S.streak = { last: "", count: 0 };
+    save();
+    go("home");
+  });
+
+  // ---------- 시작 ----------
+  go("home");
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();

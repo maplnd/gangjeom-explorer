@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>단어 연습</title>
+<meta name="description" content="회화에서 자주 쓰는 영어 동사·명사를 듣고 말하며 익히는 연습 앱">
+<meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="단어 연습">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --bg:#f6f3ee; --card:#ffffff; --ink:#1d1f24; --sub:#6b6f78; --line:#e6e1d8;
+  --accent:#2f6f5e; --accent-ink:#ffffff; --accent-soft:#e3efe9;
+  --warn:#b4532a; --warn-soft:#f7e6dc; --mid:#a07a1c; --mid-soft:#f5ecd2;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181d; --card:#20232a; --ink:#eceef2; --sub:#9aa0ab; --line:#2f333c;
+    --accent:#6cc3a8; --accent-ink:#0f1a16; --accent-soft:#1f3530;
+    --warn:#f0936b; --warn-soft:#3a251d; --mid:#e2bf5e; --mid-soft:#352d17;
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181d; --card:#20232a; --ink:#eceef2; --sub:#9aa0ab; --line:#2f333c;
+  --accent:#6cc3a8; --accent-ink:#0f1a16; --accent-soft:#1f3530;
+  --warn:#f0936b; --warn-soft:#3a251d; --mid:#e2bf5e; --mid-soft:#352d17;
+  --shadow:none;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;
+  font-size:17px;line-height:1.5;min-height:100dvh;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+header.top{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px}
+header.top h1{font-size:20px;margin:0;flex:1;letter-spacing:-.01em}
+.iconbtn{border:0;background:transparent;color:var(--ink);font-size:15px;padding:10px 4px;cursor:pointer;min-width:44px;min-height:44px}
+.iconbtn.left{text-align:left}
+button{font:inherit}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;padding:12px 16px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:disabled{opacity:.45}
+.btn:active{transform:scale(.98)}
+.row{display:flex;gap:10px}
+.row > *{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+.stack > * + *{margin-top:12px}
+.muted{color:var(--sub)}
+.small{font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--sub)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:15px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.menu .btn{justify-content:flex-start;text-align:left;min-height:64px}
+.menu .btn small{display:block;font-weight:400;color:var(--sub);font-size:13px}
+.menu .btn .em{font-size:22px;width:32px;flex:none;text-align:center}
+.progress{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:4px 0 14px}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.tag.n{background:var(--mid-soft);color:var(--mid)}
+.big{font-size:34px;font-weight:700;letter-spacing:-.01em;line-height:1.2;margin:10px 0 4px;word-break:break-word}
+.ko{font-size:24px;font-weight:700;margin:10px 0 4px}
+.ex{font-size:18px;margin:0}
+.exko{font-size:15px;color:var(--sub);margin:2px 0 0}
+.speak{border:0;background:var(--accent-soft);color:var(--accent);border-radius:999px;min-width:44px;min-height:44px;font-size:18px;cursor:pointer;flex:none}
+.line{display:flex;align-items:center;gap:10px}
+.line .grow{flex:1;min-width:0}
+.result{border-radius:12px;padding:10px 12px;font-size:15px}
+.result.ok{background:var(--accent-soft);color:var(--accent)}
+.result.no{background:var(--warn-soft);color:var(--warn)}
+.result.mid{background:var(--mid-soft);color:var(--mid)}
+.grade .btn{min-height:56px;flex-direction:column;gap:0;font-size:16px}
+.grade .btn small{font-weight:400;font-size:12px;color:var(--sub)}
+.grade .no{border-color:var(--warn);color:var(--warn)}
+.grade .mid{border-color:var(--mid);color:var(--mid)}
+.grade .ok{border-color:var(--accent);color:var(--accent)}
+.choices .btn{justify-content:flex-start;text-align:left;font-weight:500}
+.choices .btn.right{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.choices .btn.wrong{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.mic{width:84px;height:84px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);font-size:32px;cursor:pointer;display:block;margin:6px auto}
+.mic.on{animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 50%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.w-ok{color:var(--accent);font-weight:700}
+.w-no{color:var(--warn);text-decoration:underline;text-decoration-style:dotted}
+.list .item{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.dots{display:flex;gap:3px;flex:none}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.f{background:var(--accent)}
+input,select{font:inherit;width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink)}
+label{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
+.hide{display:none!important}
+.center{text-align:center}
+.tip{font-size:14px;color:var(--sub);background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 12px}
+.del{border:0;background:transparent;color:var(--warn);min-width:44px;min-height:44px;cursor:pointer;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 홈 -->
+  <section id="v-home">
+    <header class="top"><h1>단어 연습</h1><button class="iconbtn" data-go="settings">설정</button></header>
+    <div class="stack">
+      <div class="card stats">
+        <div><b id="s-due">0</b><span>오늘 복습</span></div>
+        <div><b id="s-learned">0</b><span>익힌 단어</span></div>
+        <div><b id="s-streak">0</b><span>연속 일수</span></div>
+      </div>
+      <div>
+        <div class="chips" id="filter">
+          <button class="chip" data-f="all">전체</button>
+          <button class="chip" data-f="v">동사</button>
+          <button class="chip" data-f="n">명사</button>
+        </div>
+      </div>
+      <div class="menu stack">
+        <button class="btn primary" id="b-study"><span class="em">📚</span><span>오늘의 학습<small id="study-sub" style="color:inherit;opacity:.85"></small></span></button>
+        <button class="btn" data-go="quiz"><span class="em">🎧</span><span>듣기 퀴즈<small>소리를 듣고 뜻을 골라요</small></span></button>
+        <button class="btn" data-go="shadow"><span class="em">🗣️</span><span>문장 따라 말하기<small>예문을 듣고 똑같이 말해요</small></span></button>
+        <button class="btn" data-go="list"><span class="em">📖</span><span>단어장<small>전체 단어 보기, 내 단어 추가</small></span></button>
+      </div>
+      <p class="tip" id="install-tip">아이폰: Safari 아래쪽 공유 버튼 → <b>홈 화면에 추가</b>를 누르면 앱처럼 바로 열 수 있어요.</p>
+    </div>
+  </section>
+
+  <!-- 카드 학습 -->
+  <section id="v-study" class="hide">
+    <header class="top"><button class="iconbtn left" data-go="home">← 홈</button><h1 class="center" id="st-count"></h1><span style="min-width:44px"></span></header>
+    <div class="progress"><i id="st-bar"></i></div>
+    <div class="card stack" id="st-card">
+      <div><span class="tag" id="st-tag"></span></div>
+      <div class="ko" id="st-ko"></div>
+      <p class="muted small" id="st-q">영어로 말해 보세요.</p>
+
+      <div id="st-ask" class="stack">
+        <button class="mic" id="st-mic" aria-label="말하기">🎤</button>
+        <div id="st-heard" class="result hide"></div>
+        <button class="btn" id="st-reveal">정답 보기</button>
+      </div>
+
+      <div id="st-ans" class="stack hide">
+        <div class="line"><div class="grow big" id="st-en"></div><button class="speak" id="st-say" aria-label="단어 듣기">🔊</button></div>
+        <div class="line"><div class="grow"><p class="ex" id="st-ex"></p><p class="exko" id="st-exko"></p></div><button class="speak" id="st-sayx" aria-label="예문 듣기">🔊</button></div>
+        <div class="row grade">
+          <button class="btn no" data-g="0">몰랐어요<small>곧 다시</small></button>
+          <button class="btn mid" data-g="1">헷갈려요<small>내일</small></button>
+          <button class="btn ok" data-g="2">알았어요<small id="st-next">며칠 뒤</small></button>
+        </div>
+      </div>
+    </div>
+    <div id="st-done" class="card stack center hide">
+      <div style="font-size:44px">🎉</div>
+      <div class="ko">오늘 학습 끝!</div>
+      <p class="muted" id="st-summary"></p>
+      <button class="btn primary" data-go="shadow">예문 따라 말하기로 마무리</button>
+      <button class="btn" data-go="home">홈으로</button>
+    </div>
+  </section>
+
+  <!-- 듣기 퀴즈 -->
+  <section id="v-quiz" class="hide">
+    <header class="top"><button class="iconbtn left" data-go="home">← 홈</button><h1 class="center" id="qz-count"></h1><span style="min-width:44px"></span></header>
+    <div class="progress"><i id="qz-bar"></i></div>
+    <div class="card stack" id="qz-card">
+      <p class="muted small center" style="margin:0">듣고 알맞은 뜻을 고르세요</p>
+      <button class="mic" id="qz-play" aria-label="다시 듣기" style="font-size:30px">🔊</button>
+      <div id="qz-word" class="big center hide"></div>
+      <div class="choices stack" id="qz-choices"></div>
+      <button class="btn primary hide" id="qz-next">다음</button>
+    </div>
+    <div id="qz-done" class="card stack center hide">
+      <div class="ko" id="qz-score"></div>
+      <p class="muted">틀린 단어는 오늘의 학습에 다시 나와요.</p>
+      <button class="btn primary" id="qz-again">한 번 더</button>
+      <button class="btn" data-go="home">홈으로</button>
+    </div>
+  </section>
+
+  <!-- 문장 따라 말하기 -->
+  <section id="v-shadow" class="hide">
+    <header class="top"><button class="iconbtn left" data-go="home">← 홈</button><h1 class="center" id="sh-count"></h1><span style="min-width:44px"></span></header>
+    <div class="progress"><i id="sh-bar"></i></div>
+    <div class="card stack" id="sh-card">
+      <div class="line"><div class="grow"><p class="ex" id="sh-ex" style="font-size:21px;font-weight:600"></p><p class="exko" id="sh-exko"></p></div><button class="speak" id="sh-say" aria-label="문장 듣기">🔊</button></div>
+      <div class="row">
+        <button class="chip" id="sh-slow" style="flex:none">천천히 듣기</button>
+        <button class="chip" id="sh-hide" style="flex:none">문장 가리기</button>
+      </div>
+      <button class="mic" id="sh-mic" aria-label="따라 말하기">🎤</button>
+      <p class="muted small center" id="sh-hint" style="margin:0">듣고 나서 마이크를 누르고 따라 말해요</p>
+      <div id="sh-res" class="result hide"></div>
+      <div class="row">
+        <button class="btn" id="sh-retry">다시 하기</button>
+        <button class="btn primary" id="sh-next">다음 문장</button>
+      </div>
+    </div>
+    <div id="sh-done" class="card stack center hide">
+      <div class="ko">잘했어요!</div>
+      <p class="muted" id="sh-summary"></p>
+      <button class="btn primary" id="sh-again">새 문장으로 더 하기</button>
+      <button class="btn" data-go="home">홈으로</button>
+    </div>
+  </section>
+
+  <!-- 단어장 -->
+  <section id="v-list" class="hide">
+    <header class="top"><button class="iconbtn left" data-go="home">← 홈</button><h1 class="center">단어장</h1><span style="min-width:44px"></span></header>
+    <div class="stack">
+      <input id="ls-q" type="search" placeholder="단어나 뜻으로 찾기" autocomplete="off">
+      <details class="card">
+        <summary style="cursor:pointer;font-weight:600">+ 내 단어·표현 추가</summary>
+        <div class="stack" style="margin-top:12px">
+          <div><label for="ad-e">영어</label><input id="ad-e" placeholder="예: I'm obsessed with"></div>
+          <div><label for="ad-k">뜻</label><input id="ad-k" placeholder="예: ~에 푹 빠져 있다"></div>
+          <div><label for="ad-p">종류</label><select id="ad-p"><option value="x">표현</option><option value="v">동사</option><option value="n">명사</option></select></div>
+          <div><label for="ad-x">예문 (선택)</label><input id="ad-x" placeholder="예: I'm obsessed with pizza."></div>
+          <div><label for="ad-xk">예문 뜻 (선택)</label><input id="ad-xk" placeholder="예: 나 피자에 푹 빠졌어."></div>
+          <button class="btn primary" id="ad-save">추가하기</button>
+          <p class="muted small" style="margin:0">Claude 영어 수업에서 배운 표현을 넣어 두면 복습할 수 있어요.</p>
+        </div>
+      </details>
+      <div class="card list" id="ls-items"></div>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="v-settings" class="hide">
+    <header class="top"><button class="iconbtn left" data-go="home">← 홈</button><h1 class="center">설정</h1><span style="min-width:44px"></span></header>
+    <div class="card stack">
+      <div><label for="se-new">하루 새 단어 수</label>
+        <select id="se-new"><option>3</option><option>5</option><option>8</option><option>10</option><option>15</option></select></div>
+      <div><label for="se-rate">읽어 주는 속도</label>
+        <select id="se-rate"><option value="0.7">아주 천천히</option><option value="0.85">천천히</option><option value="1">보통</option></select></div>
+      <div><label for="se-voice">목소리</label><select id="se-voice"></select></div>
+      <button class="btn" id="se-test">🔊 목소리 들어 보기</button>
+      <div><label for="se-mic">말하기 확인</label>
+        <select id="se-mic"><option value="auto">마이크로 확인 (되면 사용)</option><option value="self">스스로 확인</option></select></div>
+      <p class="muted small" style="margin:0" id="se-micinfo"></p>
+      <button class="btn" id="se-reset" style="color:var(--warn)">학습 기록 모두 지우기</button>
+    </div>
+  </section>
+
+</div>
+<script src="words.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
