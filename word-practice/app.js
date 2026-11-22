@@ -135,24 +135,65 @@
     loadVoices();
     speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", loadVoices);
   }
+  // 사용자가 직접 고른 목소리만 지정한다. 자동으로 고르면 아이폰에서 설치되지 않은 목소리가 걸려 소리가 안 날 수 있다.
   function pickVoice() {
+    if (!S.settings.voice) return null;
     if (!voices.length) loadVoices();
-    var chosen = voices.find(function (v) { return v.voiceURI === S.settings.voice; });
-    if (chosen) return chosen;
-    var us = voices.filter(function (v) { return /en[-_]US/i.test(v.lang); });
-    return us.find(function (v) { return /Samantha|Alex|Ava|Allison/i.test(v.name); }) || us[0] || voices[0] || null;
+    return voices.find(function (v) { return v.voiceURI === S.settings.voice; }) || null;
+  }
+  var keepAlive = [];       // 사파리가 재생 중인 문장을 지워 버리지 않게 붙잡아 둔다
+  var heardOnce = false, warnTimer = null, warned = false;
+  function speakNow(text, rate) {
+    var u = new SpeechSynthesisUtterance(text);
+    var v = pickVoice();
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : "en-US";
+    u.rate = rate || Number(S.settings.rate) || 0.85;
+    u.volume = 1;
+    u.onstart = function () { heardOnce = true; if (warnTimer) { clearTimeout(warnTimer); warnTimer = null; } };
+    u.onend = u.onerror = function () { keepAlive = keepAlive.filter(function (x) { return x !== u; }); };
+    keepAlive.push(u);
+    try { speechSynthesis.resume(); } catch (e) {}
+    speechSynthesis.speak(u);
+    // 처음 몇 번 안에 재생이 시작되지 않으면 무음 모드 안내
+    if (!heardOnce && !warned) {
+      if (warnTimer) clearTimeout(warnTimer);
+      warnTimer = setTimeout(function () { if (!heardOnce) { warned = true; showSoundHelp(); } }, 2500);
+    }
   }
   function say(text, rate) {
-    if (!("speechSynthesis" in window)) return;
+    if (!("speechSynthesis" in window)) { showSoundHelp(true); return; }
     try {
-      speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      var v = pickVoice();
-      if (v) u.voice = v;
-      u.lang = v ? v.lang : "en-US";
-      u.rate = rate || Number(S.settings.rate) || 0.85;
+      if (speechSynthesis.speaking || speechSynthesis.pending) {
+        speechSynthesis.cancel();
+        // 아이폰은 멈추자마자 바로 말하게 하면 소리를 건너뛰는 경우가 있어 잠깐 쉬었다가 말한다
+        setTimeout(function () { try { speakNow(text, rate); } catch (e) {} }, 120);
+      } else {
+        speakNow(text, rate);
+      }
+    } catch (e) {}
+  }
+  // 아이폰은 첫 터치 때 소리를 한 번 열어 줘야 이후 자동 재생이 된다
+  function unlockAudio() {
+    document.removeEventListener("touchend", unlockAudio, true);
+    document.removeEventListener("click", unlockAudio, true);
+    try {
+      var u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
       speechSynthesis.speak(u);
     } catch (e) {}
+  }
+  if ("speechSynthesis" in window) {
+    document.addEventListener("touchend", unlockAudio, true);
+    document.addEventListener("click", unlockAudio, true);
+  }
+  function showSoundHelp(unsupported) {
+    var el = $("sound-help");
+    if (!el) return;
+    $("sound-help-msg").innerHTML = unsupported
+      ? "이 브라우저는 읽어 주기 기능을 지원하지 않아요. 아이폰은 Safari로 열어 주세요."
+      : "소리가 안 들리나요?<br>① 아이폰 왼쪽 옆의 <b>무음 스위치</b>를 꺼 주세요 (주황색이 보이면 무음이에요).<br>② 볼륨 버튼으로 소리를 키워 주세요.<br>③ 그래도 안 되면 설정에서 목소리를 바꿔 보세요.";
+    el.classList.remove("hide");
   }
 
   // ---------- 음성 인식 ----------
@@ -797,11 +838,9 @@
     loadVoices();
     var sel = $("se-voice");
     var cur = pickVoice();
-    sel.innerHTML = voices.length
-      ? voices.map(function (v) {
-          return '<option value="' + esc(v.voiceURI) + '"' + (cur && cur.voiceURI === v.voiceURI ? " selected" : "") + ">" + esc(v.name) + " (" + esc(v.lang) + ")</option>";
-        }).join("")
-      : "<option>기본 목소리</option>";
+    sel.innerHTML = '<option value="">기본 목소리 (추천)</option>' + voices.map(function (v) {
+      return '<option value="' + esc(v.voiceURI) + '"' + (cur && cur.voiceURI === v.voiceURI ? " selected" : "") + ">" + esc(v.name) + " (" + esc(v.lang) + ")</option>";
+    }).join("");
     $("se-micinfo").textContent = !SR
       ? "이 브라우저는 마이크 확인을 지원하지 않아요. 소리 내어 말한 뒤 스스로 확인하는 방식으로 진행돼요."
       : micBroken
@@ -813,6 +852,7 @@
   $("se-voice").addEventListener("change", function () { S.settings.voice = this.value; save(); });
   $("se-mic").addEventListener("change", function () { S.settings.mic = this.value; if (this.value === "auto") micBroken = false; save(); renderSettings(); });
   $("se-test").addEventListener("click", function () { say("Nice to meet you. How was your weekend?"); });
+  $("sound-help-close").addEventListener("click", function () { $("sound-help").classList.add("hide"); });
   $("se-reset").addEventListener("click", function () {
     if (!confirm("학습 기록과 내가 추가한 단어가 모두 지워져요. 계속할까요?")) return;
     S.cards = {}; S.custom = []; S.daily = { date: today(), newDone: 0 }; S.streak = { last: "", count: 0 };
