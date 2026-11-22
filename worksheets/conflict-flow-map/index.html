@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>갈등 흐름 지도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1f2328;
+    --muted: #6b7280;
+    --line: #c9cdd3;
+    --soft: #f4f1ec;
+    --paper: #ffffff;
+    --accent: #b5452f;       /* 핵심 단계 강조 */
+    --task: #2f6db5;
+    --process: #3f8f5a;
+    --rel: #b5452f;
+  }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #e9e6e1; color: var(--ink); }
+  body { font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "WenQuanYi Zen Hei", sans-serif; font-size: 9.6pt; line-height: 1.4; }
+
+  .page {
+    width: 210mm; height: 297mm; margin: 10mm auto; padding: 11mm 13mm 10mm;
+    background: var(--paper); box-shadow: 0 2px 12px rgba(0,0,0,.12);
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+  @media print {
+    html, body { background: #fff; }
+    .page { margin: 0; box-shadow: none; page-break-after: always; }
+    .page:last-child { page-break-after: auto; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  @media screen and (max-width: 820px) {
+    .page { width: auto; height: auto; margin: 16px; padding: 18px 16px; }
+  }
+
+  /* 헤더 */
+  .head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid var(--ink); padding-bottom: 5px; }
+  .kicker { font-size: 8pt; letter-spacing: .18em; color: var(--accent); font-weight: 700; }
+  h1 { margin: 1px 0 0; font-size: 19pt; font-weight: 900; letter-spacing: -.02em; }
+  h1 small { font-size: 10.5pt; font-weight: 500; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+  .meta { display: grid; grid-template-columns: auto 34mm; gap: 3px 6px; font-size: 8.5pt; align-items: end; }
+  .meta span { color: var(--muted); text-align: right; }
+  .meta i { border-bottom: 1px solid var(--line); height: 13px; display: block; }
+  .lead { margin: 6px 0 7px; padding: 5px 9px; background: var(--soft); border-radius: 4px; font-size: 9pt; }
+  .lead b { color: var(--accent); }
+
+  /* 단계 */
+  .flow { flex: 1; display: flex; flex-direction: column; }
+  .step { display: grid; grid-template-columns: 9mm 1fr; gap: 0 7px; position: relative; }
+  .num {
+    width: 8mm; height: 8mm; border-radius: 50%; border: 1.6px solid var(--ink);
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 10.5pt; background: #fff; z-index: 1;
+  }
+  .step.key .num { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step:not(:last-child)::before { content: ""; position: absolute; left: 4mm; top: 8mm; bottom: -1mm; border-left: 1.6px dashed var(--line); }
+  .body { border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px 5px; margin-bottom: 4mm; }
+  .step.key .body { border: 1.6px solid var(--accent); }
+  .q { font-weight: 700; font-size: 10pt; display: flex; justify-content: space-between; gap: 8px; }
+  .q em { font-style: normal; font-weight: 500; color: var(--muted); font-size: 8pt; white-space: nowrap; }
+  .tag { display: inline-block; font-size: 7.2pt; font-weight: 700; color: #fff; background: var(--accent); border-radius: 3px; padding: 0 5px; margin-left: 5px; vertical-align: 1px; }
+  .lines { margin-top: 2px; }
+  .lines i { display: block; height: 7mm; border-bottom: 1px solid var(--line); }
+  .opts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 9pt; }
+  .opts label { display: inline-flex; align-items: center; gap: 4px; }
+  .box { width: 3.4mm; height: 3.4mm; border: 1.3px solid var(--ink); border-radius: 2px; display: inline-block; flex: none; }
+  .hint { color: var(--muted); font-size: 7.8pt; }
+
+  /* ② 갈등의 대상 */
+  .types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 4px; }
+  .type { border-radius: 4px; padding: 3px 7px; border: 1px solid; font-size: 8pt; }
+  .type b { display: flex; align-items: center; gap: 5px; font-size: 9.5pt; }
+  .type.t { border-color: var(--task); } .type.t b { color: var(--task); }
+  .type.p { border-color: var(--process); } .type.p b { color: var(--process); }
+  .type.r { border-color: var(--rel); } .type.r b { color: var(--rel); }
+
+  /* ③ 대화 */
+  .talk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+  .talk div { font-size: 8pt; color: var(--muted); }
+  .talk div i { display: block; height: 7mm; border-bottom: 1px solid var(--line); }
+
+  /* ⑤ 이동 경로 */
+  .path { display: grid; grid-template-columns: 1fr 9mm 1fr; align-items: center; margin-top: 4px; gap: 4px; }
+  .path .end { border: 1px dashed var(--line); border-radius: 4px; padding: 3px 7px; font-size: 8.4pt; }
+  .path .end label { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; white-space: nowrap; }
+  .path .end span:not(.box) { display: block; font-size: 7.5pt; color: var(--muted); margin-bottom: 2px; }
+  .path .arrow { text-align: center; font-size: 15pt; color: var(--accent); font-weight: 900; }
+  .yn { margin-top: 4px; display: flex; gap: 14px; align-items: center; font-size: 9pt; flex-wrap: wrap; }
+  .yn b { font-weight: 700; }
+
+  /* ⑦ 영향 */
+  .impact { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 4px; }
+  .impact div { border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font-size: 8.6pt; display: flex; justify-content: space-between; align-items: center; }
+  .impact div span { color: var(--muted); font-size: 8pt; letter-spacing: .05em; }
+
+  .foot { display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 4px; margin-top: auto; }
+
+  /* 2페이지 */
+  h2 { font-size: 11.5pt; margin: 0 0 4px; font-weight: 900; display: flex; align-items: center; gap: 6px; }
+  h2 .n { font-size: 8pt; color: #fff; background: var(--ink); border-radius: 3px; padding: 1px 6px; font-weight: 700; }
+  .sec { margin-top: 7px; }
+  .timeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; margin-top: 7px; }
+  .timeline div { padding: 4px 6px; font-size: 8.4pt; border-right: 1px solid var(--line); }
+  .timeline div:last-child { border-right: 0; }
+  .timeline b { display: block; font-size: 9pt; }
+  .timeline span { color: var(--muted); font-size: 7.8pt; }
+
+  .example { display: grid; grid-template-columns: 1fr 58mm; gap: 10px; }
+  .chain { display: flex; flex-direction: column; align-items: stretch; gap: 0; font-size: 8.6pt; }
+  .chain .node { border: 1px solid var(--line); border-radius: 4px; padding: 2px 8px; text-align: center; background: #fff; }
+  .chain .node.t { border-color: var(--task); color: var(--task); font-weight: 700; }
+  .chain .node.r { border-color: var(--rel); color: var(--rel); font-weight: 700; }
+  .chain .node.down { background: var(--soft); }
+  .chain .ar { text-align: center; color: var(--muted); font-size: 8pt; line-height: 1.35; }
+  .chain .ar.turn { color: var(--accent); font-weight: 700; }
+  .quote { font-size: 8.6pt; border-left: 3px solid var(--line); padding: 2px 0 2px 8px; margin-bottom: 6px; }
+  .quote.bad { border-color: var(--accent); }
+  .quote small { display: block; color: var(--muted); font-size: 7.6pt; }
+
+  .teamq { display: grid; grid-template-columns: 1fr; gap: 5px; }
+  .tq { border: 1px solid var(--line); border-radius: 5px; padding: 4px 8px 5px; }
+  .tq .q span { color: var(--muted); font-weight: 500; font-size: 8pt; }
+  .tq .lines i { height: 7.4mm; }
+
+  .rules { border: 1.6px solid var(--ink); border-radius: 6px; padding: 6px 10px 8px; }
+  .rule { display: grid; grid-template-columns: 7mm 1fr; align-items: end; gap: 4px; margin-top: 3px; }
+  .rule b { font-size: 11pt; font-weight: 900; color: var(--accent); }
+  .rule i { display: block; height: 9mm; border-bottom: 1px solid var(--line); }
+  .rulehint { font-size: 7.8pt; color: var(--muted); margin-top: 3px; }
+  .sign { display: flex; justify-content: space-between; margin-top: 6px; font-size: 8.4pt; color: var(--muted); }
+  .sign i { display: inline-block; width: 70mm; border-bottom: 1px solid var(--line); height: 12px; vertical-align: bottom; }
+</style>
+</head>
+<body>
+
+<!-- ═════════ PAGE 1 · 개인 작성 ═════════ -->
+<section class="page">
+  <header class="head">
+    <div>
+      <div class="kicker">TEAM COACHING · WORKSHEET 1 · 개인 작성</div>
+      <h1>우리 팀 갈등의 흐름 지도<small>Conflict Flow Map</small></h1>
+    </div>
+    <div class="meta">
+      <span>팀</span><i></i>
+      <span>이름</span><i></i>
+      <span>날짜</span><i></i>
+    </div>
+  </header>
+
+  <p class="lead">이 지도는 <b>“누가 잘못했나?”</b>가 아니라 <b>“갈등이 무엇에서 시작해 어디로 이동했나?”</b>를 보는 도구입니다. 최근 실제로 겪은 갈등 한 가지를 떠올리고, 평가 없이 사실 중심으로 적어 주세요. <span class="hint">(작성 10분)</span></p>
+
+  <div class="flow">
+    <!-- ① -->
+    <div class="step">
+      <div class="num">1</div>
+      <div class="body">
+        <div class="q">어떤 사건이 있었나요? <em>해석·평가 없이 사실만</em></div>
+        <div class="lines"><i></i><i></i><i></i></div>
+      </div>
+    </div>
+
+    <!-- ② -->
+    <div class="step key">
+      <div class="num">2</div>
+      <div class="body">
+        <div class="q"><span>처음 갈등은 무엇에 관한 것이었나요?<span class="tag">핵심</span></span><em>하나에 ✔</em></div>
+        <div class="types">
+          <div class="type t"><b><span class="box"></span>과업 갈등 TASK</b>무엇을 할 것인가 — 목표·내용·판단의 차이</div>
+          <div class="type p"><b><span class="box"></span>과정 갈등 PROCESS</b>어떻게 할 것인가 — 역할·일정·방식의 차이</div>
+          <div class="type r"><b><span class="box"></span>관계 갈등 RELATIONSHIP</b>누구와 하는가 — 감정·태도·사람에 대한 불편</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ③ -->
+    <div class="step">
+      <div class="num">3</div>
+      <div class="body">
+        <div class="q">서로 어떤 말을 했나요? <em>기억나는 실제 표현 그대로</em></div>
+        <div class="talk">
+          <div>나 : “<i></i><i></i></div>
+          <div>상대 : “<i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ④ -->
+    <div class="step key">
+      <div class="num">4</div>
+      <div class="body">
+        <div class="q"><span>언제 감정이 개입됐나요? — 전환점<span class="tag">핵심</span></span><em>그 순간의 말·표정·상황</em></div>
+        <div class="lines"><i></i><i></i><i></i></div>
+      </div>
+    </div>
+
+    <!-- ⑤ -->
+    <div class="step">
+      <div class="num">5</div>
+      <div class="body">
+        <div class="q">갈등 유형은 어떻게 변했나요? <em>이동 경로 그리기</em></div>
+        <div class="path">
+          <div class="end"><span>시작</span>
+            <label><span class="box"></span> 과업</label><label><span class="box"></span> 과정</label><label><span class="box"></span> 관계</label></div>
+          <div class="arrow">→</div>
+          <div class="end"><span>이동 후</span>
+            <label><span class="box"></span> 과업</label><label><span class="box"></span> 과정</label><label><span class="box"></span> 관계</label></div>
+        </div>
+        <div class="yn"><b>갈등의 대상이 ‘문제’에서 ‘사람’으로 바뀌었나요?</b>
+          <label><span class="box"></span> Yes</label><label><span class="box"></span> No</label></div>
+      </div>
+    </div>
+
+    <!-- ⑥ -->
+    <div class="step">
+      <div class="num">6</div>
+      <div class="body">
+        <div class="q">그때 나는 어떻게 반응했나요? <em>가장 가까운 것에 ✔</em></div>
+        <div class="opts">
+          <label><span class="box"></span> 발언 — 생각을 말했다</label>
+          <label><span class="box"></span> 침묵 — 말하지 않았다</label>
+          <label><span class="box"></span> 회피 — 자리를 피하거나 넘겼다</label>
+          <label><span class="box"></span> 공격 — 사람을 향해 말했다</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑦ -->
+    <div class="step">
+      <div class="num">7</div>
+      <div class="body">
+        <div class="q">그 결과 팀에서는 무엇이 달라졌나요? <em>↑ 좋아짐 / – 그대로 / ↓ 나빠짐 에 ○</em></div>
+        <div class="impact">
+          <div>정보 공유 <span>↑ – ↓</span></div>
+          <div>의사결정 <span>↑ – ↓</span></div>
+          <div>관계 <span>↑ – ↓</span></div>
+          <div>성과 <span>↑ – ↓</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑧ -->
+    <div class="step">
+      <div class="num">8</div>
+      <div class="body">
+        <div class="q">다시 그 상황이 온다면 무엇을 다르게 할 수 있나요? <em>행동 1가지</em></div>
+        <div class="lines"><i></i><i></i></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>② 시작점과 ④ 전환점이 이 지도의 핵심입니다. 팀 공유 때 이 두 칸을 먼저 이야기해 주세요.</span>
+    <span>MAP LND · 갈등 흐름 지도</span>
+  </footer>
+</section>
+
+<!-- ═════════ PAGE 2 · 팀 공유 & 합의 ═════════ -->
+<section class="page">
+  <header class="head">
+    <div>
+      <div class="kicker">TEAM COACHING · WORKSHEET 2 · 팀 공유 &amp; 합의</div>
+      <h1>갈등의 전환점 찾기<small>From Conflict Map to Team Rules</small></h1>
+    </div>
+    <div class="meta">
+      <span>팀</span><i></i>
+      <span>날짜</span><i></i>
+    </div>
+  </header>
+
+  <div class="timeline">
+    <div><b>① 사례 선정</b><span>함께 볼 사례 1개 · 5분</span></div>
+    <div><b>② 개인 작성</b><span>워크시트 1 · 10분</span></div>
+    <div><b>③ 팀 공유</b><span>②·④칸 중심으로 · 10분</span></div>
+    <div><b>④ 전환점 찾기</b><span>세 가지 질문 · 10분</span></div>
+    <div><b>⑤ 규칙 합의</b><span>대화규칙 2~3개 · 5분</span></div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="n">예시</span>갈등은 이렇게 이동합니다</h2>
+    <div class="example">
+      <div>
+        <div class="quote"><small>상황</small>신제품 출시 일정을 두고 의견이 달랐다.</div>
+        <div class="quote"><small>과업 갈등 — 문제를 향한 말</small>“지금 출시하면 품질 문제가 생길 수 있습니다.”</div>
+        <div class="quote bad"><small>전환점 — 사람을 향한 말</small>“○○님은 항상 너무 신중해서 일을 못 나가게 하잖아요.”</div>
+        <div class="quote"><small>그 이후</small>“저 사람 의견에 반대하고 싶다” → <b>“저 사람과 이야기하기 싫다”</b></div>
+        <p class="hint" style="margin:4px 0 0">‘항상’, ‘또’, ‘당신은’ 같은 말이 등장하는 순간이 대개 전환점입니다. 의견 차이 자체가 아니라, 이 이동이 팀을 침묵하게 만듭니다.</p>
+      </div>
+      <div class="chain">
+        <div class="node">출시 일정에 대한 의견 차이</div>
+        <div class="ar">▼</div>
+        <div class="node t">TASK CONFLICT</div>
+        <div class="ar turn">▼ “또 당신이?”</div>
+        <div class="node r">RELATIONSHIP CONFLICT</div>
+        <div class="ar">▼</div>
+        <div class="node down">심리적 안전감 ↓</div>
+        <div class="ar">▼</div>
+        <div class="node down">발언 감소</div>
+        <div class="ar">▼</div>
+        <div class="node down">정보 공유 ↓</div>
+        <div class="ar">▼</div>
+        <div class="node down">팀 효과성 ↓</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="n">팀 대화</span>세 가지 질문</h2>
+    <div class="teamq">
+      <div class="tq">
+        <div class="q">Q1. 우리 팀에서 의견 차이가 생기는 것은 괜찮은가? <span>과업 갈등에 대한 팀의 태도</span></div>
+        <div class="lines"><i></i><i></i><i></i></div>
+      </div>
+      <div class="tq">
+        <div class="q">Q2. 우리는 언제부터 문제보다 사람을 이야기하기 시작하는가? <span>관계 갈등으로 넘어가는 전환점</span></div>
+        <div class="lines"><i></i><i></i><i></i></div>
+      </div>
+      <div class="tq">
+        <div class="q">Q3. 다음에는 그 전환점에서 무엇을 다르게 할 것인가? <span>팀의 새로운 행동</span></div>
+        <div class="lines"><i></i><i></i><i></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2><span class="n">합의</span>우리 팀 대화규칙</h2>
+    <div class="rules">
+      <div class="rulehint">“~하지 않는다”보다 “~한다”로, 누구나 바로 볼 수 있는 행동으로 적어 주세요. &nbsp;예) 반대 의견은 ‘사람’이 아니라 ‘안’에 대해 말한다 · “항상/또”라는 말이 나오면 누구든 잠깐 멈춤을 요청할 수 있다</div>
+      <div class="rule"><b>1</b><i></i></div>
+      <div class="rule"><b>2</b><i></i></div>
+      <div class="rule"><b>3</b><i></i></div>
+      <div class="sign"><span>다시 점검할 날짜&nbsp; <i style="width:35mm"></i></span><span>팀원 서명&nbsp; <i></i></span></div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>갈등 흐름 지도는 심리적 안전감을 실제 대화 행동으로 바꾸는 활동입니다.</span>
+    <span>MAP LND · 갈등 흐름 지도</span>
+  </footer>
+</section>
+
+</body>
+</html>
