@@ -14,15 +14,26 @@ const TEMPLATE: [string, string][] = [
 export function Checklist({ trip, canEdit, onChange }: { trip: Trip; canEdit: boolean; onChange: (t: Trip) => void }) {
   const [text, setText] = useState('')
   const [cat, setCat] = useState('기타')
+  const [customCat, setCustomCat] = useState(false)
   const items = trip.checklist
   const done = items.filter((i) => i.done).length
   const set = (checklist: ChecklistItem[]) => onChange({ ...trip, checklist })
   const nextSort = () => Math.max(0, ...items.map((i) => i.sort)) + 1
 
+  const allCats = [...new Set([...CATS, ...items.map((i) => i.category)])]
+
   const add = () => {
+    const c = cat.trim() || '기타'
     if (!text.trim()) return
-    set([...items, { id: uid(), text: text.trim(), category: cat, done: false, sort: nextSort() }])
+    set([...items, { id: uid(), text: text.trim(), category: c, done: false, sort: nextSort() }])
     setText('')
+    if (customCat) { setCat(c); setCustomCat(false) }
+  }
+  const renameGroup = (from: string) => {
+    const to = prompt(`'${from}' 카테고리의 새 이름`, from)?.trim()
+    if (!to || to === from) return
+    set(items.map((i) => (i.category === from ? { ...i, category: to } : i)))
+    if (cat === from) setCat(to)
   }
   const addTemplate = () => {
     const have = new Set(items.map((i) => i.text))
@@ -43,7 +54,15 @@ export function Checklist({ trip, canEdit, onChange }: { trip: Trip; canEdit: bo
       {canEdit && (
         <div className="card">
           <div className="expense-form checklist-form">
-            <select value={cat} onChange={(e) => setCat(e.target.value)}>{CATS.map((c) => <option key={c}>{c}</option>)}</select>
+            {customCat ? (
+              <input autoFocus placeholder="카테고리 이름 (예: 아이 물건)" value={cat} maxLength={20}
+                onChange={(e) => setCat(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && (setCustomCat(false), setCat('기타'))} />
+            ) : (
+              <select value={cat} onChange={(e) => (e.target.value === '__new' ? (setCustomCat(true), setCat('')) : setCat(e.target.value))}>
+                {allCats.map((c) => <option key={c} value={c}>{c}</option>)}
+                <option value="__new">✏️ 직접 입력…</option>
+              </select>
+            )}
             <input placeholder="준비물 추가 (예: 선글라스)" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
             <button className="btn primary" onClick={add}>추가</button>
           </div>
@@ -54,7 +73,10 @@ export function Checklist({ trip, canEdit, onChange }: { trip: Trip; canEdit: bo
       <div className="cost-grid">
         {groups.map((g) => (
           <section className="card" key={g}>
-            <h3>{g}</h3>
+            <div className="sec-head">
+              <h3>{g} <span className="muted small">{items.filter((i) => i.category === g && i.done).length}/{items.filter((i) => i.category === g).length}</span></h3>
+              {canEdit && <button className="link small" onClick={() => renameGroup(g)}>이름 변경</button>}
+            </div>
             <ul className="check-list">
               {items.filter((i) => i.category === g).map((i) => (
                 <li key={i.id} className={i.done ? 'done' : ''}>
