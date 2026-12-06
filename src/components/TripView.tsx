@@ -232,7 +232,7 @@ export function TripView({ trip, meId, members, online, onShare, google, onChang
       {tab === 'cost' ? (
         <CostView trip={trip} members={members} meId={meId} canEdit={canEdit} onChange={onChange} />
       ) : tab === 'check' ? (
-        <Checklist trip={trip} canEdit={canEdit} onChange={onChange} />
+        <Checklist trip={trip} members={members} meId={meId} canEdit={canEdit} onChange={onChange} />
       ) : tab === 'journal' ? (
         <Journal trip={trip} canEdit={canEdit} onChange={onChange} />
       ) : (
