@@ -82,6 +82,7 @@ export function CostView({ trip, members, meId, canEdit, onChange }: Props) {
   const [paidBy, setPaidBy] = useState<string>(meId)
   const [showWeights, setShowWeights] = useState(false)
   const [splitEdit, setSplitEdit] = useState<Row | null>(null)
+  const [editRow, setEditRow] = useState<Row | null>(null)
   const { rates } = useRates(cur)
   const krwRate = cur !== 'KRW' ? rates?.rates.KRW : undefined
   const [calc, setCalc] = useState('')
@@ -285,6 +286,7 @@ export function CostView({ trip, members, meId, canEdit, onChange }: Props) {
                         {multi && (canEdit
                           ? <button className="chip-btn" onClick={() => setSplitEdit(r)}>👥 {split ?? '전원 분담'}</button>
                           : <span>👥 {split ?? '전원 분담'}</span>)}
+                        {canEdit && <button className="link" onClick={() => setEditRow(r)}>수정</button>}
                         {canEdit && r.kind === 'expense' && (
                           <button className="link danger" onClick={() => confirm(`'${r.label}' 지출을 삭제할까요?`) && onChange({ ...trip, expenses: trip.expenses.filter((e) => e.id !== r.id) })}>삭제</button>
                         )}
@@ -301,6 +303,28 @@ export function CostView({ trip, members, meId, canEdit, onChange }: Props) {
         )}
       </section>
 
+      {editRow && (
+        <ExpenseEditModal
+          row={editRow}
+          days={days}
+          members={members}
+          cur={cur}
+          onClose={() => setEditRow(null)}
+          onDelete={editRow.kind === 'expense' ? () => {
+            if (!confirm(`'${editRow.label}' 지출을 삭제할까요?`)) return
+            onChange({ ...trip, expenses: trip.expenses.filter((e) => e.id !== editRow.id) })
+            setEditRow(null)
+          } : undefined}
+          onSave={(v) => {
+            if (editRow.kind === 'stop') {
+              onChange({ ...trip, stops: trip.stops.map((st) => (st.id === editRow.id ? { ...st, cost: v.amount, category: v.category, paidBy: v.paidBy } : st)) })
+            } else {
+              onChange({ ...trip, expenses: trip.expenses.map((e) => (e.id === editRow.id ? { ...e, label: v.label, amount: v.amount, date: v.date, category: v.category, paidBy: v.paidBy } : e)) })
+            }
+            setEditRow(null)
+          }}
+        />
+      )}
       {splitEdit && (
         <SplitModal
           row={splitEdit}
@@ -350,6 +374,70 @@ function SplitModal({ row, members, cur, weights, onClose, onSave }: {
         ))}
       </ul>
       <p className="muted small">체크한 사람끼리 분담 비율대로 나눕니다.</p>
+    </Modal>
+  )
+}
+
+/** 지출 내역 수정 (일정에서 온 비용은 금액·분류·결제자만 수정) */
+function ExpenseEditModal({ row, days, members, cur, onClose, onSave, onDelete }: {
+  row: Row; days: string[]; members: Member[]; cur: string
+  onClose: () => void
+  onSave: (v: { label: string; amount: number; date: string; category: Category; paidBy: string | null }) => void
+  onDelete?: () => void
+}) {
+  const fromStop = row.kind === 'stop'
+  const [label, setLabel] = useState(row.label)
+  const [amount, setAmount] = useState(String(row.amount))
+  const [date, setDate] = useState(row.date)
+  const [category, setCategory] = useState<Category>(row.category)
+  const [paidBy, setPaidBy] = useState(row.paidBy ?? '')
+  const amt = Number(amount)
+  const valid = label.trim() && amount !== '' && amt >= 0
+  const dayOptions = days.includes(date) ? days : [date, ...days]
+  return (
+    <Modal
+      title="지출 수정"
+      onClose={onClose}
+      footer={<>
+        {onDelete && <button className="btn ghost danger" onClick={onDelete} style={{ marginRight: 'auto' }}>삭제</button>}
+        <button className="btn ghost" onClick={onClose}>취소</button>
+        <button className="btn primary" disabled={!valid} onClick={() => onSave({ label: label.trim(), amount: amt || 0, date, category, paidBy: paidBy || null })}>저장</button>
+      </>}
+    >
+      <label className="field">
+        <span>항목</span>
+        <input value={label} onChange={(e) => setLabel(e.target.value)} disabled={fromStop} />
+      </label>
+      <div className="row2">
+        <label className="field">
+          <span>금액 ({cur})</span>
+          <input type="number" inputMode="decimal" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+        </label>
+        <label className="field">
+          <span>날짜</span>
+          <select value={date} onChange={(e) => setDate(e.target.value)} disabled={fromStop}>
+            {dayOptions.map((d) => <option key={d} value={d}>{days.includes(d) ? `Day ${days.indexOf(d) + 1} · ${fmtDate(d)}` : `${fmtDate(d)} (기간 외)`}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="row2">
+        <label className="field">
+          <span>분류</span>
+          <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
+            {(Object.keys(CATEGORIES) as Category[]).map((c) => <option key={c} value={c}>{CATEGORIES[c].icon} {CATEGORIES[c].label}</option>)}
+          </select>
+        </label>
+        {members.length > 1 && (
+          <label className="field">
+            <span>결제한 사람</span>
+            <select value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
+              <option value="">미지정</option>
+              {members.map((m) => <option key={m.user_id} value={m.user_id}>{nameOf(members, m.user_id)}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      {fromStop && <p className="hint">일정에서 입력한 비용이에요. 항목 이름과 날짜는 <b>일정·동선</b> 탭에서 일정을 수정하면 바뀝니다.</p>}
     </Modal>
   )
 }
