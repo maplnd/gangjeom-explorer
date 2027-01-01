@@ -172,14 +172,11 @@ form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{gr
 <div class="bx"><b>네이버에서 가져오기</b><label>네이버에서 내보낸 .ics 파일<input type="file" id="n-file" accept=".ics,text/calendar"></label><div class="two"><label>기간<select id="n-days"><option value="7">앞으로 7일</option><option value="31" selected>앞으로 한 달</option><option value="92">앞으로 석 달</option></select></label><label>넣을 칸<select id="n-q"><option value="do">지금 하기</option><option value="plan" selected>계획하기</option><option value="give">맡기기</option></select></label></div><button class="main" id="n-put" data-act="nput" hidden></button><p class="mute">같은 파일을 다시 가져와도 중복되지 않고 바뀐 일정만 고칩니다.</p></div>
 <p id="n-msg" role="status" style="margin:0;font-weight:600" hidden></p><div><button data-act="close">닫기</button></div></div></dialog>
 
-<dialog id="wd" aria-labelledby="wdh"><div style="display:grid;gap:12px"><h3 id="wdh">애플워치 수면 연결하기</h3>
-<p style="margin:0">아이폰의 단축어 앱이 건강 앱에서 수면 시각을 읽어 이 다이어리를 엽니다. 처음 한 번만 만들면 됩니다.</p>
-<ol id="w-steps"><li>단축어 앱에서 새 단축어를 만들고 <b>건강 샘플 찾기</b>를 추가합니다. 종류는 <b>수면</b>, 시작 날짜는 <b>최근 1일 이내</b>, 정렬은 <b>시작 날짜, 오래된 순</b>으로 정합니다.</li>
-<li><b>목록에서 항목 가져오기</b>로 <b>첫 번째 항목</b>을 고르고, 그 항목의 <b>시작 날짜</b>를 <b>날짜 포맷</b>에 넣습니다. 형식은 사용자 설정 <b>HHmm</b>입니다.</li>
-<li>같은 방법으로 <b>마지막 항목</b>의 <b>종료 날짜</b>를 형식 <b>yyyyMMdd-HHmm</b>으로 바꿉니다.</li>
-<li><b>URL 열기</b>를 추가하고 아래 주소 뒤에 <b>2번 결과</b>, 하이픈(-), <b>3번 결과</b>를 이어 붙입니다.</li>
-<li>자동화 탭에서 <b>특정 시간</b>을 고르고, 평소 일어나는 시각보다 30분쯤 뒤로 정해 이 단축어를 <b>즉시 실행</b>합니다. 수면 기록이 건강 앱에 늦게 들어올 수 있어서입니다.</li></ol>
-<label>주소<input id="wa-url" readonly></label><p class="mute" style="margin:0">완성된 주소 예: …#sleep-2330-20270102-0645. iOS 버전에 따라 메뉴 이름이 조금 다를 수 있습니다.</p>
+<dialog id="wd" aria-labelledby="wdh"><div style="display:grid;gap:12px"><h3 id="wdh">AutoSleep 연결하기</h3>
+<p style="margin:0">아이폰 단축어 앱에서 처음 한 번만 만듭니다. 상자 세 개면 됩니다.</p>
+<ol id="w-steps"><li>AutoSleep의 <b>Time Asleep</b>을 추가합니다.</li><li><b>클립보드에 복사</b>를 추가합니다.</li><li><b>URL 열기</b>를 추가하고 아래 주소를 붙여 넣습니다.</li></ol>
+<label>주소<input id="wa-url" readonly></label>
+<p style="margin:0">아침에 단축어를 누르면 이 화면이 열립니다. <b>AutoSleep 결과를 여기에 붙여넣기</b> 칸을 눌러 붙여 넣으면 끝입니다.</p>
 <div class="row"><button class="main" data-act="wcopy">주소 복사</button><button data-act="close">닫기</button></div></div></dialog>
 
 <dialog id="st" aria-labelledby="sth"><form class="f" id="sf"><h3 class="w" id="sth">자동 배치 시간</h3>
@@ -206,8 +203,8 @@ const monday=s=>plus(s,-((dt(s).getDay()+6)%7));
 
 // 저장소: claude.ai에서는 계정별 비공개 DB, 그 밖에서는 이 브라우저
 const XF=[['sleep','수면','',1],['move','운동과 걸음','예: 걷기 40분, 8,000보',1],['win','오늘 잘한 일','작은 것이라도 세 가지',1,3],['learn','배운 것, 떠오른 아이디어','일이나 콘텐츠에 쓸 만한 생각',1,3],['regret','아쉬운 점과 바꿔 볼 것','무엇이, 왜 아쉬웠고 다음에는 어떻게 할지',1,3],['top1','내일 가장 중요한 한 가지','이것만 끝내도 성공인 일',1],['people','만난 사람, 나눈 대화','누구와, 기억할 이야기',0,3],['spend','오늘 쓴 돈','예: 점심 12,000 / 책 18,000',0],['rest','쉼과 명상','예: 명상 10분, 낮잠',0],['line','오늘을 한 문장으로','제목을 붙인다면?',0]];
-$('xtra').innerHTML=XF.map(([k,n,h,,rows])=>`<div id="x-${k}">${k==='sleep'?'<b>수면</b> <span class="mute" id="slen" role="status"></span><div class="two" id="zb"><button data-act="gobed">이제 자요</button><button data-act="gotup">지금 일어났어요</button></div><div class="two" style="margin-top:6px"><label>잠든 시각<input type="time" id="bed"></label><label>일어난 시각<input type="time" id="wake"></label></div><button data-act="watch">애플워치 연결 방법</button>':`<label>${n}${rows?`<textarea id="${k}" rows="${rows}" maxlength="5000" placeholder="${h}"></textarea>`:`<input id="${k}" maxlength="300" placeholder="${h}">`}</label>${k==='top1'?'<button id="topb" data-act="topday"></button>':''}`}</div>`).join('');
-const DF=['bed','wake',...XF.slice(1).map(x=>x[0]),'answer','feel','temp','quote','book','focus','water','pills','meal1','meal2','meal3','thanks','love','note'];
+$('xtra').innerHTML=XF.map(([k,n,h,,rows])=>`<div id="x-${k}">${k==='sleep'?'<b>수면</b> <span class="mute" id="slen" role="status"></span><div class="two" id="zb"><button data-act="gobed">이제 자요</button><button data-act="gotup">지금 일어났어요</button></div><div class="two" style="margin-top:6px"><label>잠든 시각<input type="time" id="bed"></label><label>일어난 시각<input type="time" id="wake"></label></div><input type="hidden" id="asleep"><input id="zpaste" aria-label="AutoSleep 결과 붙여넣기" placeholder="AutoSleep 결과를 여기에 붙여넣기" autocomplete="off" style="margin-top:8px"><button data-act="watch">AutoSleep 연결 방법</button>':`<label>${n}${rows?`<textarea id="${k}" rows="${rows}" maxlength="5000" placeholder="${h}"></textarea>`:`<input id="${k}" maxlength="300" placeholder="${h}">`}</label>${k==='top1'?'<button id="topb" data-act="topday"></button>':''}`}</div>`).join('');
+const DF=['bed','wake','asleep',...XF.slice(1).map(x=>x[0]),'answer','feel','temp','quote','book','focus','water','pills','meal1','meal2','meal3','thanks','love','note'];
 let D=new Map(),col=null,ready=false,local=false,drag=null,stale=false;
 const KEY='eisenhower-planner-v1',dirty=new Set(),busy=new Set(),failed=new Set();
 const bar=(t,retry)=>{$('bar').hidden=!t;$('bar').textContent=t||'';if(retry){const b=document.createElement('button');b.textContent='다시 저장';b.dataset.act='retry';$('bar').append(b)}};
@@ -350,7 +347,7 @@ function habitView(){
 let LY=null;
 function entries(){
   const m={},at=d=>m[d]??={d,f:'',r:[],t:[],h:[]},y=LY,q=$('lq').value.trim().toLowerCase();
-  for(const[k,o]of D)if(o.type==='day'&&DF.some(x=>x!=='q'&&o[x])){const e=at(k.slice(4));e.f=o.focus||'';e.r=[['질문',o.answer?(o.q||bank(k.slice(4)))+'\n'+o.answer:''],['감정',[o.feel,o.temp?o.temp+'점':''].filter(Boolean).join(' · ')],['물',o.water?o.water+'잔':''],['영양제',o.pills],['음식',[['아침',o.meal1],['점심',o.meal2],['저녁',o.meal3]].filter(x=>x[1]).map(x=>x.join(' ')).join(' / ')],['감사한 일',o.thanks],['나 사랑하기',o.love],['글귀',[o.quote,o.book&&'— '+o.book].filter(Boolean).join('\n')],['수면',o.bed&&o.wake?o.bed+'–'+o.wake+' ('+slept(mh(o.bed),mh(o.wake))+')':o.bed||o.wake],...XF.slice(1).map(([k,n])=>[n,o[k]]),['메모',o.note]].filter(x=>x[1])}
+  for(const[k,o]of D)if(o.type==='day'&&DF.some(x=>x!=='q'&&o[x])){const e=at(k.slice(4));e.f=o.focus||'';e.r=[['질문',o.answer?(o.q||bank(k.slice(4)))+'\n'+o.answer:''],['감정',[o.feel,o.temp?o.temp+'점':''].filter(Boolean).join(' · ')],['물',o.water?o.water+'잔':''],['영양제',o.pills],['음식',[['아침',o.meal1],['점심',o.meal2],['저녁',o.meal3]].filter(x=>x[1]).map(x=>x.join(' ')).join(' / ')],['감사한 일',o.thanks],['나 사랑하기',o.love],['글귀',[o.quote,o.book&&'— '+o.book].filter(Boolean).join('\n')],['수면',o.bed&&o.wake?o.bed+'–'+o.wake+' ('+slept(mh(o.bed),mh(o.wake))+')':o.bed||o.wake],['실제로 잔 시간',+o.asleep?len(+o.asleep):''],...XF.slice(1).map(([k,n])=>[n,o[k]]),['메모',o.note]].filter(x=>x[1])}
   for(const t of tasks())if(t.done)at(t.done).t.push(t.title);
   for(const h of habits())for(const d in h.log)at(d).h.push(h.title+(h.kind==='bad'?' 참기':''));
   return{all:m,list:Object.values(m).filter(e=>e.d<=today()&&e.d.startsWith(y+'-')&&(!q||[e.f,...e.r.flat(),...e.t,...e.h].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d))};
@@ -492,6 +489,7 @@ function takeSleep(){
 function route(){let h=location.hash.slice(1);
   const m=h.match(/^sleep-(\d\d)(\d\d)-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)$/);
   if(m){const d=day(m[3]+'-'+m[4]+'-'+m[5]),bed=m[1]+':'+m[2],wake=m[6]+':'+m[7];if(d&&d<=today()&&clock(bed)!==null&&clock(wake)!==null)zz={d,bed,wake};else toast('수면 시각을 읽지 못했습니다. 단축어의 날짜 형식을 확인하세요.');h='day';location.hash='day'}
+  if(h==='autosleep'){h='day';S.day=today();location.hash='day';setTimeout(()=>{$('x-sleep').scrollIntoView({block:'center'});$('zpaste').focus({preventScroll:true})},300)}
   setTimeout(takeSleep);S.view=['matrix','day','week','habit','log'].includes(h)?h:'matrix';render()}
 const setDay=d=>{if(!d)return;flush();S.day=d;render()};
 
@@ -502,8 +500,8 @@ function touch(){typed={day:S.day,...Object.fromEntries(DF.map(k=>[k,k==='water'
 for(const k of DF){$(k).addEventListener('input',touch);$(k).addEventListener('blur',flush)}
 const shown=()=>D.get('form')?.on||XF.filter(x=>x[3]).map(x=>x[0]);
 const slept=(a,b)=>a==null||b==null?'':len((b-a+1440)%1440);
-function extra(){const on=shown();for(const[k]of XF)$('x-'+k).hidden=!on.includes(k)&&!(k==='sleep'?$('bed').value||$('wake').value:$(k).value);
-  const z=slept(mh($('bed').value),mh($('wake').value));$('slen').textContent=z&&z!=='0분'?z:'';$('zb').hidden=S.day!==today();for(const b of $('zb').children)b.disabled=!ready;
+function extra(){const on=shown();for(const[k]of XF)$('x-'+k).hidden=!on.includes(k)&&!(k==='sleep'?$('bed').value||$('wake').value||$('asleep').value:$(k).value);
+  const z=slept(mh($('bed').value),mh($('wake').value));$('slen').textContent=[z&&z!=='0분'?z:'',+$('asleep').value?'실제로 잔 시간 '+len(+$('asleep').value):''].filter(Boolean).join(' · ');$('zpaste').disabled=!ready;$('zb').hidden=S.day!==today();for(const b of $('zb').children)b.disabled=!ready;
   const t=every().some(([k])=>k==='top_'+S.day);$('topb').textContent=t?'다음 날 일정에 넣었습니다':'다음 날 일정에 넣기';$('topb').disabled=!ready||t||!$('top1').value.trim()}
 for(const k of['bed','wake','top1'])$(k).addEventListener('input',extra);
 const FEEL=['기쁨','평온','설렘','뿌듯함','감사','지침','불안','슬픔','화남','외로움'],feels=()=>$('feel').value.split(',').map(x=>x.trim()).filter(Boolean);
@@ -650,7 +648,22 @@ function nput(){
 }
 $('n-file').onchange=$('n-days').onchange=nread;$('n-from').onchange=$('n-all').onchange=()=>{nmsg('');nview()};
 $('ff').onsubmit=e=>{e.preventDefault();if(!ready)return;commit([['form',{type:'form',on:XF.map(x=>x[0]).filter(k=>$('f-'+k).checked)}]],'기록 항목을 바꿨습니다.');$('fd').close()};
-const LINK='https://claude.ai/artifact/CwYLow31UMFaQ849PXirA1#sleep-';
+const LINK='https://claude.ai/artifact/CwYLow31UMFaQ849PXirA1#autosleep';
+// AutoSleep 단축어 결과: {"수면":"7.25","시작":"27. 1. 1. (금) 오후 11:30","까지":"27. 1. 2. (토) 오전 7:10",...}
+function readAuto(x){
+  x=x.replace(/[“”]/g,'"');const get=(...k)=>{for(const n of k){const m=x.match(new RegExp('"'+n+'"\\s*:\\s*"([^"]*)"'));if(m)return m[1]}return''};
+  const at=v=>{const m=v.match(/(\d{2,4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?[^\d]*?(오전|오후)?\s*(\d{1,2}):(\d\d)/);if(!m)return null;let h=+m[5];if(m[4])h=h%12+(m[4]==='오후'?12:0);const d=day((m[1].length===2?'20'+m[1]:m[1])+'-'+p2(m[2])+'-'+p2(m[3]));return d&&h<24?{d,t:p2(h)+':'+m[6]}:null};
+  const hrs=parseFloat(get('수면','asleep','Asleep').replace(',','.')),a=at(get('시작')),b=at(get('까지'));
+  return{min:hrs>0&&hrs<=24?Math.round(hrs*60):0,zero:hrs===0,a,b};
+}
+$('zpaste').addEventListener('input',e=>{
+  const v=e.target.value.trim();if(v.length<8)return;const{min,zero,a,b}=readAuto(v);e.target.value='';
+  if(zero)return toast('AutoSleep에 오늘 수면 기록이 없습니다. 워치를 차고 잔 날에 다시 해 보세요.');
+  if(!min)return toast('수면 내용을 찾지 못했습니다. AutoSleep 결과를 그대로 붙여 넣어 주세요.');
+  const d=b&&b.d<=today()?b.d:S.day;e.target.blur();flush();S.day=d;const id='day-'+d;
+  commit([[id,{...D.get(id),type:'day',asleep:String(min),...(a&&b&&{bed:a.t,wake:b.t})}]],lab(d)+' 수면을 기록했습니다. 실제로 잔 시간 '+len(min)+'.');
+});
+
 // 버튼 한 번으로 수면 기록. 낮 12시 이후에 누른 '이제 자요'는 다음 날 기록에 들어간다
 function nap(k){
   if(!ready)return;flush();const t=hm(nowM()),d=k==='bed'&&nowM()>=720?plus(today(),1):today(),id='day-'+d,o=D.get(id);document.activeElement?.blur();
