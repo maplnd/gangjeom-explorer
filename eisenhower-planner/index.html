@@ -206,7 +206,7 @@ const monday=s=>plus(s,-((dt(s).getDay()+6)%7));
 
 // 저장소: claude.ai에서는 계정별 비공개 DB, 그 밖에서는 이 브라우저
 const XF=[['sleep','수면','',1],['move','운동과 걸음','예: 걷기 40분, 8,000보',1],['win','오늘 잘한 일','작은 것이라도 세 가지',1,3],['learn','배운 것, 떠오른 아이디어','일이나 콘텐츠에 쓸 만한 생각',1,3],['regret','아쉬운 점과 바꿔 볼 것','무엇이, 왜 아쉬웠고 다음에는 어떻게 할지',1,3],['top1','내일 가장 중요한 한 가지','이것만 끝내도 성공인 일',1],['people','만난 사람, 나눈 대화','누구와, 기억할 이야기',0,3],['spend','오늘 쓴 돈','예: 점심 12,000 / 책 18,000',0],['rest','쉼과 명상','예: 명상 10분, 낮잠',0],['line','오늘을 한 문장으로','제목을 붙인다면?',0]];
-$('xtra').innerHTML=XF.map(([k,n,h,,rows])=>`<div id="x-${k}">${k==='sleep'?'<b>수면</b> <span class="mute" id="slen" role="status"></span><div class="two" style="margin-top:6px"><label>잠든 시각<input type="time" id="bed"></label><label>일어난 시각<input type="time" id="wake"></label></div><button data-act="watch">애플워치 연결 방법</button>':`<label>${n}${rows?`<textarea id="${k}" rows="${rows}" maxlength="5000" placeholder="${h}"></textarea>`:`<input id="${k}" maxlength="300" placeholder="${h}">`}</label>${k==='top1'?'<button id="topb" data-act="topday"></button>':''}`}</div>`).join('');
+$('xtra').innerHTML=XF.map(([k,n,h,,rows])=>`<div id="x-${k}">${k==='sleep'?'<b>수면</b> <span class="mute" id="slen" role="status"></span><div class="two" id="zb"><button data-act="gobed">이제 자요</button><button data-act="gotup">지금 일어났어요</button></div><div class="two" style="margin-top:6px"><label>잠든 시각<input type="time" id="bed"></label><label>일어난 시각<input type="time" id="wake"></label></div><button data-act="watch">애플워치 연결 방법</button>':`<label>${n}${rows?`<textarea id="${k}" rows="${rows}" maxlength="5000" placeholder="${h}"></textarea>`:`<input id="${k}" maxlength="300" placeholder="${h}">`}</label>${k==='top1'?'<button id="topb" data-act="topday"></button>':''}`}</div>`).join('');
 const DF=['bed','wake',...XF.slice(1).map(x=>x[0]),'answer','feel','temp','quote','book','focus','water','pills','meal1','meal2','meal3','thanks','love','note'];
 let D=new Map(),col=null,ready=false,local=false,drag=null,stale=false;
 const KEY='eisenhower-planner-v1',dirty=new Set(),busy=new Set(),failed=new Set();
@@ -353,7 +353,7 @@ function entries(){
   for(const[k,o]of D)if(o.type==='day'&&DF.some(x=>x!=='q'&&o[x])){const e=at(k.slice(4));e.f=o.focus||'';e.r=[['질문',o.answer?(o.q||bank(k.slice(4)))+'\n'+o.answer:''],['감정',[o.feel,o.temp?o.temp+'점':''].filter(Boolean).join(' · ')],['물',o.water?o.water+'잔':''],['영양제',o.pills],['음식',[['아침',o.meal1],['점심',o.meal2],['저녁',o.meal3]].filter(x=>x[1]).map(x=>x.join(' ')).join(' / ')],['감사한 일',o.thanks],['나 사랑하기',o.love],['글귀',[o.quote,o.book&&'— '+o.book].filter(Boolean).join('\n')],['수면',o.bed&&o.wake?o.bed+'–'+o.wake+' ('+slept(mh(o.bed),mh(o.wake))+')':o.bed||o.wake],...XF.slice(1).map(([k,n])=>[n,o[k]]),['메모',o.note]].filter(x=>x[1])}
   for(const t of tasks())if(t.done)at(t.done).t.push(t.title);
   for(const h of habits())for(const d in h.log)at(d).h.push(h.title+(h.kind==='bad'?' 참기':''));
-  return{all:m,list:Object.values(m).filter(e=>e.d.startsWith(y+'-')&&(!q||[e.f,...e.r.flat(),...e.t,...e.h].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d))};
+  return{all:m,list:Object.values(m).filter(e=>e.d<=today()&&e.d.startsWith(y+'-')&&(!q||[e.f,...e.r.flat(),...e.t,...e.h].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d))};
 }
 function logView(){
   const cur=today().slice(0,4);LY??=cur;const{all,list}=entries(),ys=[...new Set([cur,LY,...Object.keys(all).map(d=>d.slice(0,4))])].sort().reverse();
@@ -503,7 +503,7 @@ for(const k of DF){$(k).addEventListener('input',touch);$(k).addEventListener('b
 const shown=()=>D.get('form')?.on||XF.filter(x=>x[3]).map(x=>x[0]);
 const slept=(a,b)=>a==null||b==null?'':len((b-a+1440)%1440);
 function extra(){const on=shown();for(const[k]of XF)$('x-'+k).hidden=!on.includes(k)&&!(k==='sleep'?$('bed').value||$('wake').value:$(k).value);
-  const z=slept(mh($('bed').value),mh($('wake').value));$('slen').textContent=z&&z!=='0분'?z:'';
+  const z=slept(mh($('bed').value),mh($('wake').value));$('slen').textContent=z&&z!=='0분'?z:'';$('zb').hidden=S.day!==today();for(const b of $('zb').children)b.disabled=!ready;
   const t=every().some(([k])=>k==='top_'+S.day);$('topb').textContent=t?'다음 날 일정에 넣었습니다':'다음 날 일정에 넣기';$('topb').disabled=!ready||t||!$('top1').value.trim()}
 for(const k of['bed','wake','top1'])$(k).addEventListener('input',extra);
 const FEEL=['기쁨','평온','설렘','뿌듯함','감사','지침','불안','슬픔','화남','외로움'],feels=()=>$('feel').value.split(',').map(x=>x.trim()).filter(Boolean);
@@ -651,7 +651,13 @@ function nput(){
 $('n-file').onchange=$('n-days').onchange=nread;$('n-from').onchange=$('n-all').onchange=()=>{nmsg('');nview()};
 $('ff').onsubmit=e=>{e.preventDefault();if(!ready)return;commit([['form',{type:'form',on:XF.map(x=>x[0]).filter(k=>$('f-'+k).checked)}]],'기록 항목을 바꿨습니다.');$('fd').close()};
 const LINK='https://claude.ai/artifact/CwYLow31UMFaQ849PXirA1#sleep-';
-const act={watch(){$('wa-url').value=LINK;$('wd').showModal()},async wcopy(){try{await navigator.clipboard.writeText(LINK);toast('주소를 복사했습니다.')}catch{$('wa-url').select();toast('주소를 길게 눌러 복사하세요.')}},naver(){nmsg('');nview();$('nd').showModal()},nsave,nput,pickx(){const on=shown();$('f-list').innerHTML=XF.map(([k,n])=>`<label class="tog"><input type="checkbox" id="f-${k}" ${on.includes(k)?'checked':''}>${n}</label>`).join('');$('fd').showModal()},
+// 버튼 한 번으로 수면 기록. 낮 12시 이후에 누른 '이제 자요'는 다음 날 기록에 들어간다
+function nap(k){
+  if(!ready)return;flush();const t=hm(nowM()),d=k==='bed'&&nowM()>=720?plus(today(),1):today(),id='day-'+d,o=D.get(id);document.activeElement?.blur();
+  const z=k==='wake'&&o?.bed?slept(mh(o.bed),mh(t)):'';
+  commit([[id,{...o,type:'day',[k]:t}]],k==='bed'?t+'에 잠자리에 들었습니다. 푹 주무세요.':t+'에 일어났습니다.'+(z?' '+z+' 잤습니다.':''));
+}
+const act={gobed:()=>nap('bed'),gotup:()=>nap('wake'),watch(){$('wa-url').value=LINK;$('wd').showModal()},async wcopy(){try{await navigator.clipboard.writeText(LINK);toast('주소를 복사했습니다.')}catch{$('wa-url').select();toast('주소를 길게 눌러 복사하세요.')}},naver(){nmsg('');nview();$('nd').showModal()},nsave,nput,pickx(){const on=shown();$('f-list').innerHTML=XF.map(([k,n])=>`<label class="tog"><input type="checkbox" id="f-${k}" ${on.includes(k)?'checked':''}>${n}</label>`).join('');$('fd').showModal()},
   topday(){const t=$('top1').value.trim();if(!t)return;flush();const d=plus(S.day,1);commit([['top_'+S.day,{type:'task',title:t,q:'do',dur:60,date:d,created:Date.now()}]],lab(d)+' 일정에 넣었습니다.')},feelt(b){const f=feels(),x=b.dataset.f;$('feel').value=(f.includes(x)?f.filter(y=>y!==x):[...f,x]).join(', ');touch();mood()},tempt(b){$('temp').value=$('temp').value===b.dataset.n?'':b.dataset.n;touch();mood()},newq(){$('cq').dataset.q=$('cq').textContent;coach(true)},wplus:()=>water(1),wminus:()=>water(-1),samepills(){$('pills').value=lastPills()||'';touch();cups()},bulk,lcopy,bai,bline,bput,bback(){R=null;bmsg('');bview()},hadd:b=>hfill({},b.dataset.k),hedit(b){const h=habits().find(h=>h.id===hid(b));if(h)hfill(h,h.kind,h.id)},hchk:b=>check(hid(b),b.dataset.d),hpre(b){const[title,cue,tiny,env]=PRE[HKD][b.dataset.i];hfill({...hform(),title,cue,tiny,env},HKD)},
   hdel(){if(D.has(H))commit([[H,null]],'습관을 삭제했습니다.');$('hd').close()},henv(b){const i=hid(b),h=D.get(i);commit([['env_'+i,{type:'task',title:h.env,q:'plan',dur:15,created:Date.now(),memo:'습관 환경 바꾸기: '+h.title}]],'계획하기 칸에 할 일로 넣었습니다.')},
   done:(b,id)=>toggle(id),edit:(b,id)=>edit(id),settings(){const c=cfg();SF.forEach(k=>$('s-'+k).value=hm(c[k]));$('s-err').hidden=true;$('st').showModal()},close:b=>b.closest('dialog').close(),
