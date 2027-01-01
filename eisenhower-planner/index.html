@@ -173,10 +173,9 @@ form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{gr
 <p id="n-msg" role="status" style="margin:0;font-weight:600" hidden></p><div><button data-act="close">닫기</button></div></div></dialog>
 
 <dialog id="wd" aria-labelledby="wdh"><div style="display:grid;gap:12px"><h3 id="wdh">AutoSleep 연결하기</h3>
-<p style="margin:0">아이폰 단축어 앱에서 처음 한 번만 만듭니다. 상자 세 개면 됩니다.</p>
-<ol id="w-steps"><li>AutoSleep의 <b>Time Asleep</b>을 추가합니다.</li><li><b>클립보드에 복사</b>를 추가합니다.</li><li><b>URL 열기</b>를 추가하고 아래 주소를 붙여 넣습니다.</li></ol>
+<p style="margin:0">아이폰 단축어 앱에서 처음 한 번만 만들면, 매일 아침 잔 시간이 들어옵니다.</p>
+<ol id="w-steps"><li><b>Time Asleep</b>을 추가하고 <b>실행 시 보기</b>를 끕니다.</li><li><b>사전 값 가져오기</b>를 추가하고 키에 <b>수면</b>을 적습니다.</li><li><b>계산</b>을 추가하고 <b>× 60</b>으로 정합니다.</li><li><b>숫자 반올림</b>을 추가합니다.</li><li><b>URL 열기</b>에 아래 주소를 붙이고, 바로 뒤에 <b>반올림된 숫자</b>를 넣습니다.</li><li>자동화 탭에서 <b>특정 시간</b>을 골라 이 단축어를 <b>즉시 실행</b>합니다.</li></ol>
 <label>주소<input id="wa-url" readonly></label>
-<p style="margin:0">아침에 단축어를 누르면 이 화면이 열립니다. <b>AutoSleep 결과를 여기에 붙여넣기</b> 칸을 눌러 붙여 넣으면 끝입니다.</p>
 <div class="row"><button class="main" data-act="wcopy">주소 복사</button><button data-act="close">닫기</button></div></div></dialog>
 
 <dialog id="st" aria-labelledby="sth"><form class="f" id="sf"><h3 class="w" id="sth">자동 배치 시간</h3>
@@ -482,6 +481,10 @@ function render(){
 // 아이폰 단축어가 여는 주소: #sleep-잠든HHmm-일어난yyyyMMdd-HHmm
 let zz=null;
 function takeSleep(){
+  if(zz?.min!==undefined&&ready){const n=zz.min;zz=null;
+    if(!n)return toast('AutoSleep에 오늘 수면 기록이 없습니다.');
+    flush();const d=today(),id='day-'+d,o=D.get(id);S.day=d;if(+o?.asleep===n)return render();
+    return commit([[id,{...o,type:'day',asleep:String(n)}]],'오늘 수면을 기록했습니다. 실제로 잔 시간 '+len(n)+'.')}
   if(!zz||!ready)return;const{d,bed,wake}=zz;zz=null;flush();S.day=d;const id='day-'+d,o=D.get(id);
   if(o?.bed===bed&&o?.wake===wake)return render();
   commit([[id,{...o,type:'day',bed,wake}]],`${lab(d)} 수면 ${slept(mh(bed),mh(wake))}을 기록했습니다.`);
@@ -489,6 +492,7 @@ function takeSleep(){
 function route(){let h=location.hash.slice(1);
   const m=h.match(/^sleep-(\d\d)(\d\d)-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)$/);
   if(m){const d=day(m[3]+'-'+m[4]+'-'+m[5]),bed=m[1]+':'+m[2],wake=m[6]+':'+m[7];if(d&&d<=today()&&clock(bed)!==null&&clock(wake)!==null)zz={d,bed,wake};else toast('수면 시각을 읽지 못했습니다. 단축어의 날짜 형식을 확인하세요.');h='day';location.hash='day'}
+  const am=h.match(/^asleep-(\d{1,4})(?:[.,]\d+)?$/);if(am){if(+am[1]<=1440)zz={min:+am[1]};h='day';location.hash='day'}
   if(h==='autosleep'){h='day';S.day=today();location.hash='day';setTimeout(()=>{$('x-sleep').scrollIntoView({block:'center'});$('zpaste').focus({preventScroll:true})},300)}
   setTimeout(takeSleep);S.view=['matrix','day','week','habit','log'].includes(h)?h:'matrix';render()}
 const setDay=d=>{if(!d)return;flush();S.day=d;render()};
@@ -648,7 +652,7 @@ function nput(){
 }
 $('n-file').onchange=$('n-days').onchange=nread;$('n-from').onchange=$('n-all').onchange=()=>{nmsg('');nview()};
 $('ff').onsubmit=e=>{e.preventDefault();if(!ready)return;commit([['form',{type:'form',on:XF.map(x=>x[0]).filter(k=>$('f-'+k).checked)}]],'기록 항목을 바꿨습니다.');$('fd').close()};
-const LINK='https://claude.ai/artifact/CwYLow31UMFaQ849PXirA1#autosleep';
+const LINK='https://claude.ai/artifact/CwYLow31UMFaQ849PXirA1#asleep-';
 // AutoSleep 단축어 결과: {"수면":"7.25","시작":"27. 1. 1. (금) 오후 11:30","까지":"27. 1. 2. (토) 오전 7:10",...}
 function readAuto(x){
   x=x.replace(/[“”]/g,'"');const get=(...k)=>{for(const n of k){const m=x.match(new RegExp('"'+n+'"\\s*:\\s*"([^"]*)"'));if(m)return m[1]}return''};
