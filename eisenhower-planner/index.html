@@ -179,7 +179,7 @@ form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{gr
 <li>같은 방법으로 <b>마지막 항목</b>의 <b>종료 날짜</b>를 형식 <b>yyyyMMdd-HHmm</b>으로 바꿉니다.</li>
 <li><b>URL 열기</b>를 추가하고 아래 주소 뒤에 <b>2번 결과</b>, 하이픈(-), <b>3번 결과</b>를 이어 붙입니다.</li>
 <li>자동화 탭에서 <b>특정 시간</b>을 고르고, 평소 일어나는 시각보다 30분쯤 뒤로 정해 이 단축어를 <b>즉시 실행</b>합니다. 수면 기록이 건강 앱에 늦게 들어올 수 있어서입니다.</li></ol>
-<label>주소<input id="w-link" readonly></label><p class="mute" style="margin:0">완성된 주소 예: …#sleep-2330-20270102-0645. iOS 버전에 따라 메뉴 이름이 조금 다를 수 있습니다.</p>
+<label>주소<input id="wa-url" readonly></label><p class="mute" style="margin:0">완성된 주소 예: …#sleep-2330-20270102-0645. iOS 버전에 따라 메뉴 이름이 조금 다를 수 있습니다.</p>
 <div class="row"><button class="main" data-act="wcopy">주소 복사</button><button data-act="close">닫기</button></div></div></dialog>
 
 <dialog id="st" aria-labelledby="sth"><form class="f" id="sf"><h3 class="w" id="sth">자동 배치 시간</h3>
@@ -651,7 +651,7 @@ function nput(){
 $('n-file').onchange=$('n-days').onchange=nread;$('n-from').onchange=$('n-all').onchange=()=>{nmsg('');nview()};
 $('ff').onsubmit=e=>{e.preventDefault();if(!ready)return;commit([['form',{type:'form',on:XF.map(x=>x[0]).filter(k=>$('f-'+k).checked)}]],'기록 항목을 바꿨습니다.');$('fd').close()};
 const LINK='https://claude.ai/artifact/CwYLow31UMFaQ849PXirA1#sleep-';
-const act={watch(){$('w-link').value=LINK;$('wd').showModal()},async wcopy(){try{await navigator.clipboard.writeText(LINK);toast('주소를 복사했습니다.')}catch{$('w-link').select();toast('주소를 길게 눌러 복사하세요.')}},naver(){nmsg('');nview();$('nd').showModal()},nsave,nput,pickx(){const on=shown();$('f-list').innerHTML=XF.map(([k,n])=>`<label class="tog"><input type="checkbox" id="f-${k}" ${on.includes(k)?'checked':''}>${n}</label>`).join('');$('fd').showModal()},
+const act={watch(){$('wa-url').value=LINK;$('wd').showModal()},async wcopy(){try{await navigator.clipboard.writeText(LINK);toast('주소를 복사했습니다.')}catch{$('wa-url').select();toast('주소를 길게 눌러 복사하세요.')}},naver(){nmsg('');nview();$('nd').showModal()},nsave,nput,pickx(){const on=shown();$('f-list').innerHTML=XF.map(([k,n])=>`<label class="tog"><input type="checkbox" id="f-${k}" ${on.includes(k)?'checked':''}>${n}</label>`).join('');$('fd').showModal()},
   topday(){const t=$('top1').value.trim();if(!t)return;flush();const d=plus(S.day,1);commit([['top_'+S.day,{type:'task',title:t,q:'do',dur:60,date:d,created:Date.now()}]],lab(d)+' 일정에 넣었습니다.')},feelt(b){const f=feels(),x=b.dataset.f;$('feel').value=(f.includes(x)?f.filter(y=>y!==x):[...f,x]).join(', ');touch();mood()},tempt(b){$('temp').value=$('temp').value===b.dataset.n?'':b.dataset.n;touch();mood()},newq(){$('cq').dataset.q=$('cq').textContent;coach(true)},wplus:()=>water(1),wminus:()=>water(-1),samepills(){$('pills').value=lastPills()||'';touch();cups()},bulk,lcopy,bai,bline,bput,bback(){R=null;bmsg('');bview()},hadd:b=>hfill({},b.dataset.k),hedit(b){const h=habits().find(h=>h.id===hid(b));if(h)hfill(h,h.kind,h.id)},hchk:b=>check(hid(b),b.dataset.d),hpre(b){const[title,cue,tiny,env]=PRE[HKD][b.dataset.i];hfill({...hform(),title,cue,tiny,env},HKD)},
   hdel(){if(D.has(H))commit([[H,null]],'습관을 삭제했습니다.');$('hd').close()},henv(b){const i=hid(b),h=D.get(i);commit([['env_'+i,{type:'task',title:h.env,q:'plan',dur:15,created:Date.now(),memo:'습관 환경 바꾸기: '+h.title}]],'계획하기 칸에 할 일로 넣었습니다.')},
   done:(b,id)=>toggle(id),edit:(b,id)=>edit(id),settings(){const c=cfg();SF.forEach(k=>$('s-'+k).value=hm(c[k]));$('s-err').hidden=true;$('st').showModal()},close:b=>b.closest('dialog').close(),
