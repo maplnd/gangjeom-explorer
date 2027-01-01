@@ -76,6 +76,7 @@ nav{display:flex;gap:4px;flex:1}nav a{color:var(--mute);text-decoration:none;pad
 .hs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 20px}.hs button{text-align:left}.hs button.on{background:var(--c);color:var(--t);border-color:var(--c)}
 .pre{display:flex;flex-wrap:wrap;gap:6px}.pre button{font-size:14px;padding:0 10px}.wds{display:flex;gap:4px;border:0;padding:0;margin:6px 0 0}.wds label{flex:1;text-align:center;font-weight:400}.wds input{display:block;width:22px;height:22px;min-height:0;margin:2px auto!important;accent-color:var(--ink)}form .hint{font-weight:400;font-size:14px;color:var(--mute);display:block;margin:0}
 .bx{background:var(--soft);border-radius:8px;padding:14px;display:grid;gap:10px}.bx p{margin:0}.bx label>select,.bx label>input[type=file]{margin-top:4px}.bx .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#w-steps{margin:0;padding-left:22px;display:grid;gap:8px}
 #bd{width:min(760px,calc(100vw - 24px))}#b-list{display:grid;gap:8px}.br{display:grid;grid-template-columns:44px minmax(0,1fr) 210px;gap:6px;border-left:0;background:var(--soft);border-radius:8px;padding:8px}.br>input[type=checkbox]{width:22px;height:22px;min-height:0;margin:11px;accent-color:var(--ink)}.br select{background:var(--c);color:var(--t);font-weight:600;border-color:transparent}.br option{background:var(--card);color:var(--ink)}.br p{grid-column:2/-1;margin:0;font-size:14px;color:var(--mute)}
 /* 창 */
 dialog{border:0;border-radius:12px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:90dvh;padding:20px;overflow:auto}dialog::backdrop{background:#0009}
@@ -171,6 +172,16 @@ form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{gr
 <div class="bx"><b>네이버에서 가져오기</b><label>네이버에서 내보낸 .ics 파일<input type="file" id="n-file" accept=".ics,text/calendar"></label><div class="two"><label>기간<select id="n-days"><option value="7">앞으로 7일</option><option value="31" selected>앞으로 한 달</option><option value="92">앞으로 석 달</option></select></label><label>넣을 칸<select id="n-q"><option value="do">지금 하기</option><option value="plan" selected>계획하기</option><option value="give">맡기기</option></select></label></div><button class="main" id="n-put" data-act="nput" hidden></button><p class="mute">같은 파일을 다시 가져와도 중복되지 않고 바뀐 일정만 고칩니다.</p></div>
 <p id="n-msg" role="status" style="margin:0;font-weight:600" hidden></p><div><button data-act="close">닫기</button></div></div></dialog>
 
+<dialog id="wd" aria-labelledby="wdh"><div style="display:grid;gap:12px"><h3 id="wdh">애플워치 수면 연결하기</h3>
+<p style="margin:0">아이폰의 단축어 앱이 건강 앱에서 수면 시각을 읽어 이 다이어리를 엽니다. 처음 한 번만 만들면 됩니다.</p>
+<ol id="w-steps"><li>단축어 앱에서 새 단축어를 만들고 <b>건강 샘플 찾기</b>를 추가합니다. 종류는 <b>수면</b>, 시작 날짜는 <b>최근 1일 이내</b>, 정렬은 <b>시작 날짜, 오래된 순</b>으로 정합니다.</li>
+<li><b>목록에서 항목 가져오기</b>로 <b>첫 번째 항목</b>을 고르고, 그 항목의 <b>시작 날짜</b>를 <b>날짜 포맷</b>에 넣습니다. 형식은 사용자 설정 <b>HHmm</b>입니다.</li>
+<li>같은 방법으로 <b>마지막 항목</b>의 <b>종료 날짜</b>를 형식 <b>yyyyMMdd-HHmm</b>으로 바꿉니다.</li>
+<li><b>URL 열기</b>를 추가하고 아래 주소 뒤에 <b>2번 결과</b>, 하이픈(-), <b>3번 결과</b>를 이어 붙입니다.</li>
+<li>자동화 탭에서 <b>특정 시간</b>을 고르고, 평소 일어나는 시각보다 30분쯤 뒤로 정해 이 단축어를 <b>즉시 실행</b>합니다. 수면 기록이 건강 앱에 늦게 들어올 수 있어서입니다.</li></ol>
+<label>주소<input id="w-link" readonly></label><p class="mute" style="margin:0">완성된 주소 예: …#sleep-2330-20270102-0645. iOS 버전에 따라 메뉴 이름이 조금 다를 수 있습니다.</p>
+<div class="row"><button class="main" data-act="wcopy">주소 복사</button><button data-act="close">닫기</button></div></div></dialog>
+
 <dialog id="st" aria-labelledby="sth"><form class="f" id="sf"><h3 class="w" id="sth">자동 배치 시간</h3>
 <p class="mute w" style="margin:0">자동 배치는 이 시간 안에서, 점심시간을 비우고 채웁니다.</p>
 <label>시작<input type="time" id="s-ws" required></label><label>끝<input type="time" id="s-we" required></label>
@@ -195,7 +206,7 @@ const monday=s=>plus(s,-((dt(s).getDay()+6)%7));
 
 // 저장소: claude.ai에서는 계정별 비공개 DB, 그 밖에서는 이 브라우저
 const XF=[['sleep','수면','',1],['move','운동과 걸음','예: 걷기 40분, 8,000보',1],['win','오늘 잘한 일','작은 것이라도 세 가지',1,3],['learn','배운 것, 떠오른 아이디어','일이나 콘텐츠에 쓸 만한 생각',1,3],['regret','아쉬운 점과 바꿔 볼 것','무엇이, 왜 아쉬웠고 다음에는 어떻게 할지',1,3],['top1','내일 가장 중요한 한 가지','이것만 끝내도 성공인 일',1],['people','만난 사람, 나눈 대화','누구와, 기억할 이야기',0,3],['spend','오늘 쓴 돈','예: 점심 12,000 / 책 18,000',0],['rest','쉼과 명상','예: 명상 10분, 낮잠',0],['line','오늘을 한 문장으로','제목을 붙인다면?',0]];
-$('xtra').innerHTML=XF.map(([k,n,h,,rows])=>`<div id="x-${k}">${k==='sleep'?'<b>수면</b> <span class="mute" id="slen" role="status"></span><div class="two" style="margin-top:6px"><label>잠든 시각<input type="time" id="bed"></label><label>일어난 시각<input type="time" id="wake"></label></div>':`<label>${n}${rows?`<textarea id="${k}" rows="${rows}" maxlength="5000" placeholder="${h}"></textarea>`:`<input id="${k}" maxlength="300" placeholder="${h}">`}</label>${k==='top1'?'<button id="topb" data-act="topday"></button>':''}`}</div>`).join('');
+$('xtra').innerHTML=XF.map(([k,n,h,,rows])=>`<div id="x-${k}">${k==='sleep'?'<b>수면</b> <span class="mute" id="slen" role="status"></span><div class="two" style="margin-top:6px"><label>잠든 시각<input type="time" id="bed"></label><label>일어난 시각<input type="time" id="wake"></label></div><button data-act="watch">애플워치 연결 방법</button>':`<label>${n}${rows?`<textarea id="${k}" rows="${rows}" maxlength="5000" placeholder="${h}"></textarea>`:`<input id="${k}" maxlength="300" placeholder="${h}">`}</label>${k==='top1'?'<button id="topb" data-act="topday"></button>':''}`}</div>`).join('');
 const DF=['bed','wake',...XF.slice(1).map(x=>x[0]),'answer','feel','temp','quote','book','focus','water','pills','meal1','meal2','meal3','thanks','love','note'];
 let D=new Map(),col=null,ready=false,local=false,drag=null,stale=false;
 const KEY='eisenhower-planner-v1',dirty=new Set(),busy=new Set(),failed=new Set();
@@ -220,7 +231,7 @@ function persist(ids){
 }
 function goLocal(note){
   local=true;try{D=new Map(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
-  ready=true;bar(note);render();
+  ready=true;bar(note);render();setTimeout(takeSleep);
 }
 addEventListener('storage',e=>{if(local&&e.key===KEY){try{D=new Map(JSON.parse(e.newValue||'[]'));render()}catch{}}});
 async function connect(){
@@ -234,7 +245,7 @@ async function connect(){
     const n=new Map(s.docs.map(d=>[d.id,d.data()]));
     for(const k of[...dirty,...busy,...failed])D.has(k)?n.set(k,D.get(k)):n.delete(k);
     D=n;
-    if(!s.metadata.fromCache){clearTimeout(slow);if(!ready||!failed.size)bar('');const first=!ready;ready=true;if(first)setTimeout(pack,4000)}
+    if(!s.metadata.fromCache){clearTimeout(slow);if(!ready||!failed.size)bar('');const first=!ready;ready=true;if(first){setTimeout(pack,4000);setTimeout(takeSleep)}}
     render();
   },()=>{clearTimeout(slow);ready=false;bar('저장소 연결이 끊겼습니다. 페이지를 새로 열어 주세요.');render()});
 }
@@ -471,7 +482,17 @@ function render(){
   if(fi&&!document.contains(f))[...document.querySelectorAll('[data-id]')].find(e=>e.dataset.id===fi)?.querySelector(`[data-act="${fa}"]`)?.focus({preventScroll:true});
   if(hh&&!document.contains(f))[...document.querySelectorAll('[data-act]')].find(e=>e.dataset.act===fa&&e.dataset.d===hd&&e.closest('[data-h]')?.dataset.h===hh)?.focus({preventScroll:true});
 }
-function route(){const h=location.hash.slice(1);S.view=['matrix','day','week','habit','log'].includes(h)?h:'matrix';render()}
+// 아이폰 단축어가 여는 주소: #sleep-잠든HHmm-일어난yyyyMMdd-HHmm
+let zz=null;
+function takeSleep(){
+  if(!zz||!ready)return;const{d,bed,wake}=zz;zz=null;flush();S.day=d;const id='day-'+d,o=D.get(id);
+  if(o?.bed===bed&&o?.wake===wake)return render();
+  commit([[id,{...o,type:'day',bed,wake}]],`${lab(d)} 수면 ${slept(mh(bed),mh(wake))}을 기록했습니다.`);
+}
+function route(){let h=location.hash.slice(1);
+  const m=h.match(/^sleep-(\d\d)(\d\d)-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)$/);
+  if(m){const d=day(m[3]+'-'+m[4]+'-'+m[5]),bed=m[1]+':'+m[2],wake=m[6]+':'+m[7];if(d&&d<=today()&&clock(bed)!==null&&clock(wake)!==null)zz={d,bed,wake};else toast('수면 시각을 읽지 못했습니다. 단축어의 날짜 형식을 확인하세요.');h='day';location.hash='day'}
+  setTimeout(takeSleep);S.view=['matrix','day','week','habit','log'].includes(h)?h:'matrix';render()}
 const setDay=d=>{if(!d)return;flush();S.day=d;render()};
 
 // 하루 기록 자동 저장
@@ -629,7 +650,8 @@ function nput(){
 }
 $('n-file').onchange=$('n-days').onchange=nread;$('n-from').onchange=$('n-all').onchange=()=>{nmsg('');nview()};
 $('ff').onsubmit=e=>{e.preventDefault();if(!ready)return;commit([['form',{type:'form',on:XF.map(x=>x[0]).filter(k=>$('f-'+k).checked)}]],'기록 항목을 바꿨습니다.');$('fd').close()};
-const act={naver(){nmsg('');nview();$('nd').showModal()},nsave,nput,pickx(){const on=shown();$('f-list').innerHTML=XF.map(([k,n])=>`<label class="tog"><input type="checkbox" id="f-${k}" ${on.includes(k)?'checked':''}>${n}</label>`).join('');$('fd').showModal()},
+const LINK='https://claude.ai/artifact/CwYLow31UMFaQ849PXirA1#sleep-';
+const act={watch(){$('w-link').value=LINK;$('wd').showModal()},async wcopy(){try{await navigator.clipboard.writeText(LINK);toast('주소를 복사했습니다.')}catch{$('w-link').select();toast('주소를 길게 눌러 복사하세요.')}},naver(){nmsg('');nview();$('nd').showModal()},nsave,nput,pickx(){const on=shown();$('f-list').innerHTML=XF.map(([k,n])=>`<label class="tog"><input type="checkbox" id="f-${k}" ${on.includes(k)?'checked':''}>${n}</label>`).join('');$('fd').showModal()},
   topday(){const t=$('top1').value.trim();if(!t)return;flush();const d=plus(S.day,1);commit([['top_'+S.day,{type:'task',title:t,q:'do',dur:60,date:d,created:Date.now()}]],lab(d)+' 일정에 넣었습니다.')},feelt(b){const f=feels(),x=b.dataset.f;$('feel').value=(f.includes(x)?f.filter(y=>y!==x):[...f,x]).join(', ');touch();mood()},tempt(b){$('temp').value=$('temp').value===b.dataset.n?'':b.dataset.n;touch();mood()},newq(){$('cq').dataset.q=$('cq').textContent;coach(true)},wplus:()=>water(1),wminus:()=>water(-1),samepills(){$('pills').value=lastPills()||'';touch();cups()},bulk,lcopy,bai,bline,bput,bback(){R=null;bmsg('');bview()},hadd:b=>hfill({},b.dataset.k),hedit(b){const h=habits().find(h=>h.id===hid(b));if(h)hfill(h,h.kind,h.id)},hchk:b=>check(hid(b),b.dataset.d),hpre(b){const[title,cue,tiny,env]=PRE[HKD][b.dataset.i];hfill({...hform(),title,cue,tiny,env},HKD)},
   hdel(){if(D.has(H))commit([[H,null]],'습관을 삭제했습니다.');$('hd').close()},henv(b){const i=hid(b),h=D.get(i);commit([['env_'+i,{type:'task',title:h.env,q:'plan',dur:15,created:Date.now(),memo:'습관 환경 바꾸기: '+h.title}]],'계획하기 칸에 할 일로 넣었습니다.')},
   done:(b,id)=>toggle(id),edit:(b,id)=>edit(id),settings(){const c=cfg();SF.forEach(k=>$('s-'+k).value=hm(c[k]));$('s-err').hidden=true;$('st').showModal()},close:b=>b.closest('dialog').close(),
