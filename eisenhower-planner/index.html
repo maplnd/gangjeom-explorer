@@ -88,12 +88,12 @@ form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{gr
 @media(max-width:560px){.br{grid-template-columns:44px minmax(0,1fr)}.br select{grid-column:2}#mx{grid-template-columns:minmax(0,1fr)}.en{grid-template-columns:minmax(0,1fr)}#hb{grid-template-columns:minmax(0,1fr)}.ax{display:none}.q{min-height:150px}nav{order:3;flex-basis:100%}header h1{flex:1}nav a{flex:1 1 auto;text-align:center;padding-inline:4px}}
 </style></head><body>
 <header><h1>아이젠하워 다이어리</h1>
-<nav><a href="#matrix">매트릭스</a><a href="#day">하루 일정</a><a href="#week">주간</a><a href="#habit">습관</a><a href="#log">기록</a></nav>
+<nav><a href="#day">하루 일정</a><a href="#matrix">매트릭스</a><a href="#week">주간</a><a href="#habit">습관</a><a href="#log">기록</a></nav>
 <button id="setb" data-act="settings">설정</button></header>
 <main>
 <div id="bar" role="status">저장된 일정을 불러오는 중입니다…</div>
 
-<section id="v-matrix">
+<section id="v-matrix" hidden>
 <form id="add" autocomplete="off"><input id="a-title" aria-label="할 일" placeholder="할 일을 적고 두 가지만 판단하세요" maxlength="200">
 <label class="tog"><input type="checkbox" id="a-imp" checked>중요해요</label><label class="tog"><input type="checkbox" id="a-urg">긴급해요</label><button id="a-go">추가</button></form>
 <div class="row" style="margin:-6px 0 16px"><button class="main" data-act="bulk">목록 한꺼번에 정리하기</button><span class="mute">쭉 붙여 넣으면 중요도와 긴급도를 나눠 드립니다.</span></div>
@@ -102,7 +102,7 @@ form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{gr
 <p class="mute">카드를 끌어서 다른 칸으로 옮기세요. 휴대폰에서는 꾹 누른 뒤 끌면 됩니다. 카드를 누르면 날짜·시간·반복을 정할 수 있습니다.</p>
 </section>
 
-<section id="v-day" hidden>
+<section id="v-day">
 <div class="row head"><h2 id="dt"></h2><div class="row"><button data-act="prev" aria-label="전날">←</button><button data-act="today">오늘</button><button data-act="next" aria-label="다음 날">→</button><input type="date" id="dpick" aria-label="날짜 선택" style="width:160px"></div></div>
 <div id="dv"><div id="side"></div><div>
 <div class="row" style="margin-bottom:12px"><button class="main" data-act="auto">우선순위대로 자동 배치</button><button data-act="copy">일정 복사</button><button data-act="naver">네이버 캘린더</button></div>
@@ -424,7 +424,7 @@ $('hf').onsubmit=e=>{e.preventDefault();const f=hform();for(const k of HF)f[k]=f
   commit([[H||'h'+nid(),o]],H?'저장했습니다.':'습관을 추가했습니다.');$('hd').close()};
 
 // 그리기
-const S={day:today(),view:'matrix'};let E=null;
+const S={day:today(),view:'day'};let E=null;
 const dueTxt=t=>{if(!t.due)return'';const n=Math.round((dt(t.due)-dt(today()))/864e5);return !t.done&&n<=1?`<span class="late">${n<0?'마감 '+-n+'일 지남':n?'내일 마감':'오늘 마감'}</span>`:'마감 '+lab(t.due)};
 const meta=(t,d)=>[dueTxt(t),[d&&t.date?esc(lab(t.date)):'',t.start!==null?hm(t.start):''].filter(Boolean).join(' '),len(t.dur),t.q==='give'&&t.to?esc(t.to)+'에게':'',t.rep?'반복':''].filter(Boolean).join(' · ');
 const card=(t,d,n)=>`<div class="card ${t.q}${t.done?' fin':''}" data-id="${esc(t.id)}">${n?`<span class="rank">${n}</span>`:''}<button class="chk" data-act="done" aria-label="${esc(t.title)} ${t.done?'완료 취소':'완료'}"></button><button class="b" data-act="edit"><b>${esc(t.title)}</b><small>${meta(t,d)}</small></button></div>`;
@@ -494,7 +494,7 @@ function route(){let h=location.hash.slice(1);
   if(m){const d=day(m[3]+'-'+m[4]+'-'+m[5]),bed=m[1]+':'+m[2],wake=m[6]+':'+m[7];if(d&&d<=today()&&clock(bed)!==null&&clock(wake)!==null)zz={d,bed,wake};else toast('수면 시각을 읽지 못했습니다. 단축어의 날짜 형식을 확인하세요.');h='day';location.hash='day'}
   const am=h.match(/^asleep-(\d{1,4})(?:[.,]\d+)?$/);if(am){if(+am[1]<=1440)zz={min:+am[1]};h='day';location.hash='day'}
   if(h==='autosleep'){h='day';S.day=today();location.hash='day';setTimeout(()=>{$('x-sleep').scrollIntoView({block:'center'});$('zpaste').focus({preventScroll:true})},300)}
-  setTimeout(takeSleep);S.view=['matrix','day','week','habit','log'].includes(h)?h:'matrix';render()}
+  setTimeout(takeSleep);S.view=['matrix','day','week','habit','log'].includes(h)?h:'day';render()}
 const setDay=d=>{if(!d)return;flush();S.day=d;render()};
 
 // 하루 기록 자동 저장
