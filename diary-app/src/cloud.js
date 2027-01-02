@@ -82,6 +82,7 @@ $('ac-c').onclick=()=>{$('cd').showModal();load()};
 $('ac-o').onclick=()=>sb.auth.signOut({scope:'local'});
 
 // --- Claude: 서버 함수(diary-ask)가 대신 묻는다. 키는 서버에만 있다 ---
+const CLAUDE=false; // API 요금이 들어 꺼 둔다. 켜려면 true로 바꾸고 Supabase에 ANTHROPIC_API_KEY를 등록한다
 const SAY={no_key:'Claude 키가 아직 등록되지 않아 준비된 질문을 보여 드립니다.',bad_key:'등록한 Claude 키가 맞지 않습니다. 키를 다시 등록해 주세요.',no_credit:'Claude API 잔액이 부족합니다. Claude Console에서 충전해 주세요.',daily_limit:'오늘 Claude 사용 횟수를 다 썼습니다. 내일 다시 쓸 수 있습니다.'};
 async function json(prompt,{signal}={}){
   const{data}=await sb.auth.getSession();
@@ -93,6 +94,6 @@ async function json(prompt,{signal}={}){
 
 window.claude={use:async n=>{if(n==='db'){await signed;return db}if(n==='user'){const u=await signed;return{id:async()=>u.id}}
   if(n==='downloads')return{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}};
-  if(n==='sample'){await signed;return{json}}
+  if(n==='sample'&&CLAUDE){await signed;return{json}}
   return null}};
 }
