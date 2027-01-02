@@ -1,7 +1,7 @@
 // 로그인과 저장소. 화면(index.html)은 claude.ai 안에서 쓰던 저장소 모양 그대로 부르므로, 같은 모양으로 Supabase를 이어 준다.
 {
 const URL_='https://xonzcoodbxnbrsjdascl.supabase.co',KEY_='sb_publishable_NPztBar0zwFvBi061N8b0A_gpAZTY5L'; // 공개용 키. 접근은 DB 규칙(RLS)이 막는다
-// 적자마자 창을 닫아도 저장 요청이 끝까지 가게 한다 (keepalive는 64KB까지)
+// 창을 닫을 때 이미 보낸 저장 요청이 끊기지 않게 한다 (keepalive는 64KB까지). 입력 직후 바로 닫으면 저장되지 않을 수 있다
 const send=(u,o={})=>fetch(u,o.method==='POST'&&typeof o.body==='string'&&o.body.length<15000?{...o,keepalive:true}:o);
 const sb=supabase.createClient(URL_,KEY_,{global:{fetch:send}}),$=i=>document.getElementById(i),FN=URL_+'/functions/v1/diary-link/';
 const say=(el,t)=>{el.hidden=!t;el.textContent=t||''};
