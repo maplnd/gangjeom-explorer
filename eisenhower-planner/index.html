@@ -42,6 +42,7 @@ nav{display:flex;gap:4px;flex:1}nav a{color:var(--mute);text-decoration:none;pad
 .fin .chk::before{content:"✓";background:currentColor;font-size:14px;line-height:16px;text-align:center}.fin .chk::before{color:var(--mute);background:none}.fin b{text-decoration:line-through;color:var(--mute)}
 /* 하루 */
 .head{justify-content:space-between;margin:8px 0 16px}
+#addev{display:block;width:100%;margin:0 0 20px;font-size:17px;min-height:50px}
 #dv{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
 .list{display:grid;gap:6px;margin:8px 0 20px;min-height:48px}.list .card{border:1px solid var(--line)}
 .rank{flex:none;min-width:30px;height:30px;margin:7px 0 0 8px;border-radius:5px;background:var(--c);color:var(--t);display:grid;place-items:center;font-weight:700;font-size:14px}
@@ -104,8 +105,9 @@ form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{gr
 
 <section id="v-day">
 <div class="row head"><h2 id="dt"></h2><div class="row"><button data-act="prev" aria-label="전날">←</button><button data-act="today">오늘</button><button data-act="next" aria-label="다음 날">→</button><input type="date" id="dpick" aria-label="날짜 선택" style="width:160px"></div></div>
+<button class="main" id="addev" data-act="addev">+ 일정 추가</button>
 <div id="dv"><div id="side"></div><div>
-<div class="row" style="margin-bottom:12px"><button class="main" data-act="auto">우선순위대로 자동 배치</button><button data-act="copy">일정 복사</button><button data-act="naver">네이버 캘린더</button></div>
+<div class="row" style="margin-bottom:12px"><button data-act="auto">우선순위대로 자동 배치</button><button data-act="copy">일정 복사</button><button data-act="naver">네이버 캘린더</button></div>
 <div id="tl" data-drop="tl"></div></div></div>
 <div id="diary"><h2 class="all">오늘의 기록</h2>
 <div class="all" id="coach"><b id="cql">오늘의 코칭 질문</b><p id="cq" role="status"></p><textarea id="answer" rows="4" maxlength="10000" aria-labelledby="cql cq" placeholder="떠오르는 대로 답해 보세요"></textarea><button id="cn" data-act="newq">다른 질문 받기</button></div>
@@ -123,7 +125,7 @@ form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{gr
 </section>
 
 <section id="v-week" hidden>
-<div class="row head"><h2 id="wt"></h2><div class="row"><button data-act="wprev" aria-label="지난주">←</button><button data-act="today">이번 주</button><button data-act="wnext" aria-label="다음 주">→</button><button data-act="naver">네이버 캘린더</button></div></div>
+<div class="row head"><h2 id="wt"></h2><div class="row"><button class="main" data-act="addev">+ 일정 추가</button><button data-act="wprev" aria-label="지난주">←</button><button data-act="today">이번 주</button><button data-act="wnext" aria-label="다음 주">→</button><button data-act="naver">네이버 캘린더</button></div></div>
 <div id="wsum"></div><h3>날짜를 정하지 않은 일</h3><div id="pool" data-drop="pool"></div><div id="wk"></div>
 </section>
 
@@ -674,7 +676,7 @@ function nap(k){
   const z=k==='wake'&&o?.bed?slept(mh(o.bed),mh(t)):'';
   commit([[id,{...o,type:'day',[k]:t}]],k==='bed'?t+'에 잠자리에 들었습니다. 푹 주무세요.':t+'에 일어났습니다.'+(z?' '+z+' 잤습니다.':''));
 }
-const act={gobed:()=>nap('bed'),gotup:()=>nap('wake'),watch(){$('wa-url').value=LINK;$('wd').showModal()},async wcopy(){try{await navigator.clipboard.writeText(LINK);toast('주소를 복사했습니다.')}catch{$('wa-url').select();toast('주소를 길게 눌러 복사하세요.')}},naver(){nmsg('');nview();$('nd').showModal()},nsave,nput,pickx(){const on=shown();$('f-list').innerHTML=XF.map(([k,n])=>`<label class="tog"><input type="checkbox" id="f-${k}" ${on.includes(k)?'checked':''}>${n}</label>`).join('');$('fd').showModal()},
+const act={addev(){if(!ready)return toast('일정을 아직 불러오는 중입니다.');const d=S.view==='week'&&today()>=monday(S.day)&&today()<=plus(monday(S.day),6)?today():S.day,n=Math.ceil((nowM()+1)/30)*30;fill({date:d,start:d===today()?(n<1440?hm(n):''):'09:00',q:'plan',dur:60});$('edh').textContent='새 일정';$('e-title').focus()},gobed:()=>nap('bed'),gotup:()=>nap('wake'),watch(){$('wa-url').value=LINK;$('wd').showModal()},async wcopy(){try{await navigator.clipboard.writeText(LINK);toast('주소를 복사했습니다.')}catch{$('wa-url').select();toast('주소를 길게 눌러 복사하세요.')}},naver(){nmsg('');nview();$('nd').showModal()},nsave,nput,pickx(){const on=shown();$('f-list').innerHTML=XF.map(([k,n])=>`<label class="tog"><input type="checkbox" id="f-${k}" ${on.includes(k)?'checked':''}>${n}</label>`).join('');$('fd').showModal()},
   topday(){const t=$('top1').value.trim();if(!t)return;flush();const d=plus(S.day,1);commit([['top_'+S.day,{type:'task',title:t,q:'do',dur:60,date:d,created:Date.now()}]],lab(d)+' 일정에 넣었습니다.')},feelt(b){const f=feels(),x=b.dataset.f;$('feel').value=(f.includes(x)?f.filter(y=>y!==x):[...f,x]).join(', ');touch();mood()},tempt(b){$('temp').value=$('temp').value===b.dataset.n?'':b.dataset.n;touch();mood()},newq(){$('cq').dataset.q=$('cq').textContent;coach(true)},wplus:()=>water(1),wminus:()=>water(-1),samepills(){$('pills').value=lastPills()||'';touch();cups()},bulk,lcopy,bai,bline,bput,bback(){R=null;bmsg('');bview()},hadd:b=>hfill({},b.dataset.k),hedit(b){const h=habits().find(h=>h.id===hid(b));if(h)hfill(h,h.kind,h.id)},hchk:b=>check(hid(b),b.dataset.d),hpre(b){const[title,cue,tiny,env]=PRE[HKD][b.dataset.i];hfill({...hform(),title,cue,tiny,env},HKD)},
   hdel(){if(D.has(H))commit([[H,null]],'습관을 삭제했습니다.');$('hd').close()},henv(b){const i=hid(b),h=D.get(i);commit([['env_'+i,{type:'task',title:h.env,q:'plan',dur:15,created:Date.now(),memo:'습관 환경 바꾸기: '+h.title}]],'계획하기 칸에 할 일로 넣었습니다.')},
   done:(b,id)=>toggle(id),edit:(b,id)=>edit(id),settings(){const c=cfg();SF.forEach(k=>$('s-'+k).value=hm(c[k]));$('s-err').hidden=true;$('st').showModal()},close:b=>b.closest('dialog').close(),
