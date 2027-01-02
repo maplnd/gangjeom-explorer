@@ -3,41 +3,44 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>아이젠하워 다이어리</title>
 <meta name="claude:search" content="아이젠하워 매트릭스로 할 일을 네 칸(지금 하기, 계획하기, 맡기기, 덜어내기)으로 나누고, 우선순위 순서로 하루 시간표에 배치하는 다이어리 앱. 끌어서 옮기기, 자동 배치, 주간 보기, 하루 기록을 지원한다. 습관 탭에서는 좋은 습관 만들기와 나쁜 습관 버리기를 환경 바꾸기, 기존 습관과 연결하기로 설계하고 매일 체크한다. 할 일 목록을 통째로 붙여 넣으면 Claude가 중요도와 긴급도를 판단해 칸을 제안한다. 하루 기록은 감정과 감정 온도, 책 글귀, 마신 물, 영양제, 수면, 아침·점심·저녁, 감사한 일, 나 사랑하기 양식이고 매일 코칭 질문이 하나 나온다. 기록 탭에는 매일의 다짐과 끝낸 일이 연도별로 쌓이고 네이버 캘린더와 ics 파일로 주고받는다. 빨강·파랑·노랑·회색 색면의 플래너 화면. Eisenhower matrix, to-do list, daily planner, time blocking, habit tracker.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#131417);--ink:light-dark(#16181d,#f1f1ee);--mute:light-dark(#5b5f68,#a9acb4);--line:light-dark(#dcdde0,#34363d);--card:light-dark(#fff,#1e2025);--soft:light-dark(#f3f3f1,#1c1e23);
 --do:light-dark(#d13a1f,#b5341d);--plan:light-dark(#1f4fd8,#2a52c4);--give:light-dark(#f6bd27,#d9a11a);--drop:light-dark(#c9cac8,#4b4d54);--dropink:light-dark(#16181d,#f1f1ee)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+/* 제목과 강조는 동글동글한 Jua, 본문은 Gowun Dodum. 둘 다 굵기가 하나라 굵게 대신 글꼴로 강조한다 */
+:root{--cute:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box;min-width:0}
+h1,h2,h3,h4,b,strong,button{font-weight:400;font-family:var(--cute)}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 main,header{max-width:1240px;margin:auto;padding:0 16px}main{padding-bottom:96px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:16px}
 h1{font-size:24px;line-height:1.1;margin:0;letter-spacing:-.02em}h2{font-size:32px;line-height:1.1;margin:0;letter-spacing:-.02em}h3{font-size:17px;margin:0}
-button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea,button{font-size:inherit;line-height:inherit;color:inherit}input,select,textarea{font-family:var(--body)}
 button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 14px}
 button:hover{border-color:var(--ink)}:focus-visible{outline:3px solid var(--plan);outline-offset:2px}
-button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-family:var(--cute)}
 button:disabled,input:disabled,textarea:disabled{opacity:.5;cursor:default}
 input,select,textarea{min-height:44px;width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px}
 textarea{resize:vertical;display:block}
-nav{display:flex;gap:4px;flex:1}nav a{color:var(--mute);text-decoration:none;padding:10px 12px;font-weight:600;border-bottom:3px solid transparent}nav a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
+nav{display:flex;gap:4px;flex:1}nav a{color:var(--mute);text-decoration:none;padding:10px 12px;font-family:var(--cute);border-bottom:3px solid transparent}nav a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.grow{flex:1 1 220px}.mute{color:var(--mute);font-size:14px}
 #bar{padding:10px 14px;border-radius:8px;background:var(--soft);margin-bottom:12px;font-size:14px}#bar button{margin-left:8px}
 /* 빠른 추가 */
 #add{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}#add>input{flex:1 1 260px}
 .tog{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}.tog input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--ink)}
 .do{--c:var(--do);--t:#fff}.plan{--c:var(--plan);--t:#fff}.give{--c:var(--give);--t:#16181d}.drop{--c:var(--drop);--t:var(--dropink)}
-#add button{background:var(--c);color:var(--t);border-color:transparent;font-weight:600}
+#add button{background:var(--c);color:var(--t);border-color:transparent;font-family:var(--cute)}
 /* 매트릭스 */
 #mx{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);gap:6px}
-.ax{font-weight:600;font-size:14px;text-align:center;align-self:center}.ay{writing-mode:vertical-rl;justify-self:center}
+.ax{font-family:var(--cute);font-size:14px;text-align:center;align-self:center}.ay{writing-mode:vertical-rl;justify-self:center}
 .q{background:var(--c);color:var(--t);padding:16px;min-height:300px;display:flex;flex-direction:column;gap:8px}
 .q header{all:unset;display:flex;align-items:start;gap:8px}.q header div{flex:1}.q h3{font-size:24px;line-height:1.15}.q p{margin:2px 0 0;font-size:14px}
 .q header button{background:transparent;border-color:currentColor;color:inherit;width:44px;padding:0;font-size:22px}
 .over{outline:3px dashed var(--ink);outline-offset:-6px}
 .card{display:flex;align-items:start;background:var(--card);color:var(--ink);border-radius:6px;padding:4px 12px 4px 0;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .card .b{flex:1;padding:8px 0;border:0;background:none;text-align:left;min-height:44px;border-radius:4px}
-.card b{font-weight:600;display:block;line-height:1.35}.card small{display:block;font-size:13px;color:var(--mute)}.late{color:light-dark(#b82c12,#ff8d75);font-weight:600}
+.card b{font-family:var(--cute);display:block;line-height:1.35}.card small{display:block;font-size:13px;color:var(--mute)}.late{color:light-dark(#b82c12,#ff8d75);font-family:var(--cute)}
 .chk{flex:none;width:44px;border:0;background:none;padding:0;display:grid;place-items:center}.chk::before{content:"";width:20px;height:20px;border:2px solid currentColor;border-radius:5px}
 .fin .chk::before{content:"✓";background:currentColor;font-size:14px;line-height:16px;text-align:center}.fin .chk::before{color:var(--mute);background:none}.fin b{text-decoration:line-through;color:var(--mute)}
 /* 하루 */
@@ -45,7 +48,7 @@ nav{display:flex;gap:4px;flex:1}nav a{color:var(--mute);text-decoration:none;pad
 #addev{display:block;width:100%;margin:0 0 20px;font-size:17px;min-height:50px}
 #dv{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
 .list{display:grid;gap:6px;margin:8px 0 20px;min-height:48px}.list .card{border:1px solid var(--line)}
-.rank{flex:none;min-width:30px;height:30px;margin:7px 0 0 8px;border-radius:5px;background:var(--c);color:var(--t);display:grid;place-items:center;font-weight:700;font-size:14px}
+.rank{flex:none;min-width:30px;height:30px;margin:7px 0 0 8px;border-radius:5px;background:var(--c);color:var(--t);display:grid;place-items:center;font-family:var(--cute);font-size:14px}
 .sub{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #tl{position:relative;border-top:1px solid var(--line);cursor:copy}
 .hr{position:absolute;left:0;right:0;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute);padding-top:2px;pointer-events:none}
@@ -54,37 +57,37 @@ nav{display:flex;gap:4px;flex:1}nav a{color:var(--mute);text-decoration:none;pad
 .blk{position:absolute;background:var(--c);color:var(--t);border-radius:6px;border:1px solid var(--bg);overflow:hidden;display:flex;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;z-index:2}
 .blk .chk{min-height:0;width:36px;color:inherit;place-items:start center;padding-top:4px}.blk .chk::before{width:16px;height:16px;line-height:12px}.blk .b{all:unset;flex:1;align-self:flex-start;max-height:100%;padding:3px 8px 3px 0;line-height:1.35;font-size:15px;cursor:pointer;overflow:hidden}.blk .b:focus-visible{outline:2px solid currentColor;outline-offset:-3px}.blk small{font-size:13px;margin-left:6px}
 .blk.fin{opacity:.55}.blk.fin b{color:inherit}.blk.fin .chk::before{color:inherit}
-#diary{margin-top:28px;padding-top:20px;border-top:3px solid var(--ink);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 28px}.all{grid-column:1/-1}.col{display:grid;gap:16px;align-content:start}#diary fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}#diary legend{font-weight:600;padding:0;margin-bottom:6px}#diary fieldset label{display:grid;grid-template-columns:3em minmax(0,1fr);align-items:center;font-weight:400}#diary fieldset input{margin:0}
-#coach{background:var(--give);color:#16181d;padding:18px;border-radius:8px}#coach p{font-size:22px;font-weight:600;line-height:1.4;margin:4px 0 12px}#coach textarea{color:var(--ink)}#coach button{margin-top:8px;background:transparent;border-color:currentColor}
-#mood{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 28px}#temps{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;margin:6px 0}#temps button{padding:0;font-weight:600}#temps .on{background:var(--c);color:var(--t);border-color:var(--c)}#feels .on{background:var(--ink);color:var(--bg)}
-#xtra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px;align-items:start}#xtra .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#xtra .two label{font-weight:400}#xtra button{margin-top:6px;font-size:14px}
+#diary{margin-top:28px;padding-top:20px;border-top:3px solid var(--ink);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 28px}.all{grid-column:1/-1}.col{display:grid;gap:16px;align-content:start}#diary fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}#diary legend{font-family:var(--cute);padding:0;margin-bottom:6px}#diary fieldset label{display:grid;grid-template-columns:3em minmax(0,1fr);align-items:center;font-family:var(--body)}#diary fieldset input{margin:0}
+#coach{background:var(--give);color:#16181d;padding:18px;border-radius:8px}#coach p{font-size:22px;font-family:var(--cute);line-height:1.4;margin:4px 0 12px}#coach textarea{color:var(--ink)}#coach button{margin-top:8px;background:transparent;border-color:currentColor}
+#mood{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 28px}#temps{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;margin:6px 0}#temps button{padding:0;font-family:var(--cute)}#temps .on{background:var(--c);color:var(--t);border-color:var(--c)}#feels .on{background:var(--ink);color:var(--bg)}
+#xtra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px;align-items:start}#xtra .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#xtra .two label{font-family:var(--body)}#xtra button{margin-top:6px;font-size:14px}
 #cups{flex:1;display:flex;gap:4px}#cups i{flex:1;max-width:34px;height:40px;border:2px solid var(--plan);border-top-width:0;border-radius:0 0 7px 7px}#cups i.on{background:var(--plan)}
-#diary label,form label{display:block;font-weight:600}#diary label>*,form label>input,form label>select,form label>textarea{font-weight:400;margin-top:6px}
+#diary label,form label{display:block;font-family:var(--cute)}#diary label>*,form label>input,form label>select,form label>textarea{font-family:var(--body);margin-top:6px}
 /* 주간 */
 #wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
-.wd{background:var(--bg);padding:6px;min-height:300px}.wd>button:not(.chip){width:100%;border:0;text-align:left;padding:4px 6px;font-weight:600;background:none}.wd.today>button:not(.chip){background:var(--ink);color:var(--bg)}
+.wd{background:var(--bg);padding:6px;min-height:300px}.wd>button:not(.chip){width:100%;border:0;text-align:left;padding:4px 6px;font-family:var(--cute);background:none}.wd.today>button:not(.chip){background:var(--ink);color:var(--bg)}
 .chip{display:block;width:100%;text-align:left;background:var(--c);color:var(--t);border:0;border-radius:5px;padding:6px 8px;margin-top:5px;font-size:14px;line-height:1.35;min-height:36px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.chip.fin{opacity:.5;text-decoration:line-through}
 #pool{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 20px;min-height:44px}#pool .chip{width:auto;margin:0;max-width:280px}
-#mix{display:flex;gap:2px;margin:8px 0 24px}#mix div{background:var(--c);color:var(--t);padding:8px 10px;font-size:14px;font-weight:600;overflow:hidden}
+#mix{display:flex;gap:2px;margin:8px 0 24px}#mix div{background:var(--c);color:var(--t);padding:8px 10px;font-size:14px;font-family:var(--cute);overflow:hidden}
 /* 기록 */
-#lg h3{font-size:24px;margin:28px 0 4px}.en{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 16px;border-top:1px solid var(--line);padding:12px 0}.en button{border:0;background:none;padding:0;text-align:left;font-weight:600;align-self:start;text-decoration:underline;text-underline-offset:4px}.en p{margin:0 0 6px;white-space:pre-wrap;max-width:70ch}.en p:first-child{padding-top:10px}
+#lg h3{font-size:24px;margin:28px 0 4px}.en{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 16px;border-top:1px solid var(--line);padding:12px 0}.en button{border:0;background:none;padding:0;text-align:left;font-family:var(--cute);align-self:start;text-decoration:underline;text-underline-offset:4px}.en p{margin:0 0 6px;white-space:pre-wrap;max-width:70ch}.en p:first-child{padding-top:10px}
 /* 습관 */
 .good{--c:light-dark(#1b7a4b,#1d6a44);--t:#fff}.bad{--c:light-dark(#33353c,#3b3d45);--t:#fff}
 #hb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .hc{background:var(--card);color:var(--ink);border-radius:6px;padding:12px 14px}.hc .sub{align-items:center}.hc h4{font-size:18px;line-height:1.3;margin:0}.hc .sub button{flex:none;padding:0 12px}
 .hc dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 8px;margin:8px 0;font-size:15px}.hc dt{color:var(--mute)}.hc dd{margin:0}.hc dd button{display:block;margin-top:4px;font-size:14px}
-.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 6px}.days button{padding:2px 0;font-size:13px;line-height:1.3}.days button span{display:block;font-size:16px;font-weight:700;min-height:21px}.days button.on{background:var(--c);color:var(--t);border-color:var(--c)}.days button.off{border-style:dashed;color:var(--mute)}.days button.td{outline:2px solid var(--ink);outline-offset:1px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 6px}.days button{padding:2px 0;font-size:13px;line-height:1.3}.days button span{display:block;font-size:16px;font-family:var(--cute);min-height:21px}.days button.on{background:var(--c);color:var(--t);border-color:var(--c)}.days button.off{border-style:dashed;color:var(--mute)}.days button.td{outline:2px solid var(--ink);outline-offset:1px}
 .hs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 20px}.hs button{text-align:left}.hs button.on{background:var(--c);color:var(--t);border-color:var(--c)}
-.pre{display:flex;flex-wrap:wrap;gap:6px}.pre button{font-size:14px;padding:0 10px}.wds{display:flex;gap:4px;border:0;padding:0;margin:6px 0 0}.wds label{flex:1;text-align:center;font-weight:400}.wds input{display:block;width:22px;height:22px;min-height:0;margin:2px auto!important;accent-color:var(--ink)}form .hint{font-weight:400;font-size:14px;color:var(--mute);display:block;margin:0}
+.pre{display:flex;flex-wrap:wrap;gap:6px}.pre button{font-size:14px;padding:0 10px}.wds{display:flex;gap:4px;border:0;padding:0;margin:6px 0 0}.wds label{flex:1;text-align:center;font-family:var(--body)}.wds input{display:block;width:22px;height:22px;min-height:0;margin:2px auto!important;accent-color:var(--ink)}form .hint{font-family:var(--body);font-size:14px;color:var(--mute);display:block;margin:0}
 .bx{background:var(--soft);border-radius:8px;padding:14px;display:grid;gap:10px}.bx p{margin:0}.bx label>select,.bx label>input[type=file]{margin-top:4px}.bx .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #w-steps{margin:0;padding-left:22px;display:grid;gap:8px}
-#bd{width:min(760px,calc(100vw - 24px))}#b-list{display:grid;gap:8px}.br{display:grid;grid-template-columns:44px minmax(0,1fr) 210px;gap:6px;border-left:0;background:var(--soft);border-radius:8px;padding:8px}.br>input[type=checkbox]{width:22px;height:22px;min-height:0;margin:11px;accent-color:var(--ink)}.br select{background:var(--c);color:var(--t);font-weight:600;border-color:transparent}.br option{background:var(--card);color:var(--ink)}.br p{grid-column:2/-1;margin:0;font-size:14px;color:var(--mute)}
+#bd{width:min(760px,calc(100vw - 24px))}#b-list{display:grid;gap:8px}.br{display:grid;grid-template-columns:44px minmax(0,1fr) 210px;gap:6px;border-left:0;background:var(--soft);border-radius:8px;padding:8px}.br>input[type=checkbox]{width:22px;height:22px;min-height:0;margin:11px;accent-color:var(--ink)}.br select{background:var(--c);color:var(--t);font-family:var(--cute);border-color:transparent}.br option{background:var(--card);color:var(--ink)}.br p{grid-column:2/-1;margin:0;font-size:14px;color:var(--mute)}
 /* 창 */
 dialog{border:0;border-radius:12px;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:90dvh;padding:20px;overflow:auto}dialog::backdrop{background:#0009}
 form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{grid-column:1/-1}
 .pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border:0;padding:0;margin:0}.pick label{background:var(--c);color:var(--t);border-radius:8px;padding:8px 12px;display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}.pick input{width:18px;height:18px;min-height:0;margin:0!important;accent-color:#16181d}.pick label:has(:checked){outline:3px solid var(--ink);outline-offset:1px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;z-index:20;width:max-content;max-width:calc(100vw - 32px)}#toast button{background:transparent;color:inherit;border-color:currentColor;flex:none}
-#ghost{position:fixed;z-index:30;pointer-events:none;background:var(--c);color:var(--t);padding:8px 14px;border-radius:6px;font-weight:600;max-width:260px;box-shadow:0 6px 20px #0005;left:0;top:0}
+#ghost{position:fixed;z-index:30;pointer-events:none;background:var(--c);color:var(--t);padding:8px 14px;border-radius:6px;font-family:var(--cute);max-width:260px;box-shadow:0 6px 20px #0005;left:0;top:0}
 @media(max-width:800px){#xtra{grid-template-columns:minmax(0,1fr)}#mood{grid-template-columns:minmax(0,1fr)}#dv,#diary{grid-template-columns:minmax(0,1fr)}#wk{grid-template-columns:minmax(0,1fr)}.wd{min-height:0;padding-block:8px}h2{font-size:28px}}
 @media(max-width:560px){.br{grid-template-columns:44px minmax(0,1fr)}.br select{grid-column:2}#mx{grid-template-columns:minmax(0,1fr)}.en{grid-template-columns:minmax(0,1fr)}#hb{grid-template-columns:minmax(0,1fr)}.ax{display:none}.q{min-height:150px}nav{order:3;flex-basis:100%}header h1{flex:1}nav a{flex:1 1 auto;text-align:center;padding-inline:4px}}
 </style></head><body>
@@ -172,7 +175,7 @@ form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{gr
 <p class="mute" style="margin:0">일정 파일(.ics)로 주고받습니다. 자동으로 맞춰지지는 않으니 필요할 때 눌러 주세요.</p>
 <div class="bx"><b>네이버로 보내기</b><label>보낼 일정<select id="n-from"><option value="time">시간이 정해진 일정만</option><option value="all">날짜만 정한 일도 포함</option></select></label><label class="tog"><input type="checkbox" id="n-all">이미 보낸 일정도 다시 보내기</label><button class="main" id="n-go" data-act="nsave"></button><p class="mute">파일을 받은 뒤 PC에서 네이버 캘린더를 열고 환경설정에서 일정 가져오기를 찾아 올리세요. 오늘 이후의 일정만 담깁니다. 보낸 뒤 시간을 바꾼 일정은 다시 담기므로, 네이버에 있는 이전 일정은 직접 지워야 할 수 있습니다.</p></div>
 <div class="bx"><b>네이버에서 가져오기</b><label>네이버에서 내보낸 .ics 파일<input type="file" id="n-file" accept=".ics,text/calendar"></label><div class="two"><label>기간<select id="n-days"><option value="7">앞으로 7일</option><option value="31" selected>앞으로 한 달</option><option value="92">앞으로 석 달</option></select></label><label>넣을 칸<select id="n-q"><option value="do">지금 하기</option><option value="plan" selected>계획하기</option><option value="give">맡기기</option></select></label></div><button class="main" id="n-put" data-act="nput" hidden></button><p class="mute">같은 파일을 다시 가져와도 중복되지 않고 바뀐 일정만 고칩니다.</p></div>
-<p id="n-msg" role="status" style="margin:0;font-weight:600" hidden></p><div><button data-act="close">닫기</button></div></div></dialog>
+<p id="n-msg" role="status" style="margin:0;font-family:var(--cute)" hidden></p><div><button data-act="close">닫기</button></div></div></dialog>
 
 <dialog id="wd" aria-labelledby="wdh"><div style="display:grid;gap:12px"><h3 id="wdh">AutoSleep 연결하기</h3>
 <p style="margin:0">아이폰 단축어 앱에서 처음 한 번만 만들면, 매일 아침 잔 시간이 들어옵니다.</p>
@@ -204,7 +207,7 @@ const monday=s=>plus(s,-((dt(s).getDay()+6)%7));
 
 // 저장소: claude.ai에서는 계정별 비공개 DB, 그 밖에서는 이 브라우저
 const XF=[['sleep','수면 시간','',1],['move','운동과 걸음','예: 걷기 40분, 8,000보',1],['win','오늘 잘한 일','작은 것이라도 세 가지',1,3],['learn','배운 것, 떠오른 아이디어','일이나 콘텐츠에 쓸 만한 생각',1,3],['regret','아쉬운 점과 바꿔 볼 것','무엇이, 왜 아쉬웠고 다음에는 어떻게 할지',1,3],['top1','내일 가장 중요한 한 가지','이것만 끝내도 성공인 일',1],['people','만난 사람, 나눈 대화','누구와, 기억할 이야기',0,3],['spend','오늘 쓴 돈','예: 점심 12,000 / 책 18,000',0],['rest','쉼과 명상','예: 명상 10분, 낮잠',0],['line','오늘을 한 문장으로','제목을 붙인다면?',0]];
-$('xtra').innerHTML=XF.map(([k,n,h,,rows])=>`<div id="x-${k}">${k==='sleep'?'<b>수면 시간</b><div class="row" style="align-items:center;margin-top:6px"><span id="slen" role="status" style="font-size:20px;font-weight:600"></span><button data-act="zedit" id="zedit"></button></div><div class="two" id="zb" hidden style="margin-top:6px"><label>시간<input type="number" inputmode="numeric" id="z-h" min="0" max="23"></label><label>분<input type="number" inputmode="numeric" id="z-m" min="0" max="59"></label></div><input type="hidden" id="bed"><input type="hidden" id="wake"><input type="hidden" id="asleep">':`<label>${n}${rows?`<textarea id="${k}" rows="${rows}" maxlength="5000" placeholder="${h}"></textarea>`:`<input id="${k}" maxlength="300" placeholder="${h}">`}</label>${k==='top1'?'<button id="topb" data-act="topday"></button>':''}`}</div>`).join('');
+$('xtra').innerHTML=XF.map(([k,n,h,,rows])=>`<div id="x-${k}">${k==='sleep'?'<b>수면 시간</b><div class="row" style="align-items:center;margin-top:6px"><span id="slen" role="status" style="font-size:20px;font-family:var(--cute)"></span><button data-act="zedit" id="zedit"></button></div><div class="two" id="zb" hidden style="margin-top:6px"><label>시간<input type="number" inputmode="numeric" id="z-h" min="0" max="23"></label><label>분<input type="number" inputmode="numeric" id="z-m" min="0" max="59"></label></div><input type="hidden" id="bed"><input type="hidden" id="wake"><input type="hidden" id="asleep">':`<label>${n}${rows?`<textarea id="${k}" rows="${rows}" maxlength="5000" placeholder="${h}"></textarea>`:`<input id="${k}" maxlength="300" placeholder="${h}">`}</label>${k==='top1'?'<button id="topb" data-act="topday"></button>':''}`}</div>`).join('');
 const DF=['bed','wake','asleep',...XF.slice(1).map(x=>x[0]),'answer','feel','temp','quote','book','focus','water','pills','meal1','meal2','meal3','thanks','love','note'];
 let D=new Map(),col=null,ready=false,local=false,drag=null,stale=false;
 const KEY='eisenhower-planner-v1',dirty=new Set(),busy=new Set(),failed=new Set();
