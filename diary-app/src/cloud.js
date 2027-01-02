@@ -7,7 +7,11 @@ const say=(el,t)=>{el.hidden=!t;el.textContent=t||''};
 // --- 로그인 ---
 let enter;const signed=new Promise(r=>enter=r);
 const show=()=>{$('auth').hidden=false;try{$('auth-e').value||=localStorage.getItem('diary-email')||''}catch{}};
-sb.auth.getSession().then(({data})=>data.session?enter(data.session.user):show(),show);
+// 한 번 로그인하면 계속 유지한다. 인터넷이 끊겨 확인하지 못한 것뿐이면 로그인 화면을 띄우지 않고 다시 확인한다
+const resume=()=>sb.auth.getSession().then(({data,error})=>{
+  if(data.session){navigator.storage?.persist?.().catch(()=>{});return enter(data.session.user)}
+  if(error&&(error.name==='AuthRetryableFetchError'||!navigator.onLine))setTimeout(resume,3000);else show();
+},show);resume();
 $('auth-f').onsubmit=async e=>{
   e.preventDefault();const b=$('auth-b'),email=$('auth-e').value.trim().toLowerCase();b.disabled=true;say($('auth-m'),'');
   try{
@@ -77,7 +81,18 @@ signed.then(u=>$('ac-e').textContent=u.email||'');
 $('ac-c').onclick=()=>{$('cd').showModal();load()};
 $('ac-o').onclick=()=>sb.auth.signOut({scope:'local'});
 
+// --- Claude: 서버 함수(diary-ask)가 대신 묻는다. 키는 서버에만 있다 ---
+const SAY={no_key:'Claude 키가 아직 등록되지 않아 준비된 질문을 보여 드립니다.',bad_key:'등록한 Claude 키가 맞지 않습니다. 키를 다시 등록해 주세요.',no_credit:'Claude API 잔액이 부족합니다. Claude Console에서 충전해 주세요.',daily_limit:'오늘 Claude 사용 횟수를 다 썼습니다. 내일 다시 쓸 수 있습니다.'};
+async function json(prompt,{signal}={}){
+  const{data}=await sb.auth.getSession();
+  const r=await fetch(URL_+'/functions/v1/diary-ask',{method:'POST',signal,headers:{'Content-Type':'application/json',apikey:KEY_,Authorization:'Bearer '+data.session?.access_token},body:JSON.stringify({prompt})});
+  const o=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(o.code||'failed'),{code:o.code==='no_key'?'not_granted':o.code||'failed',say:SAY[o.code]});
+  const t=String(o.text||''),i=t.search(/[[{]/),j=Math.max(t.lastIndexOf(']'),t.lastIndexOf('}'));return JSON.parse(t.slice(i,j+1));
+}
+
 window.claude={use:async n=>{if(n==='db'){await signed;return db}if(n==='user'){const u=await signed;return{id:async()=>u.id}}
   if(n==='downloads')return{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)}};
+  if(n==='sample'){await signed;return{json}}
   return null}};
 }

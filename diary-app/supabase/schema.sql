@@ -71,3 +71,25 @@ returns table (id text, title text, date text, start int, dur int) language sql 
 $$;
 revoke all on function public.diary_sleep(text, date, int), public.diary_events(text, text) from public, anon, authenticated;
 grant execute on function public.diary_sleep(text, date, int), public.diary_events(text, text) to service_role;
+
+-- Claude 사용 횟수. 서버 함수(diary-ask)만 쓴다
+create table if not exists public.diary_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  n int not null default 0,
+  primary key (user_id, day)
+);
+alter table public.diary_usage enable row level security;
+revoke all on public.diary_usage from public, anon, authenticated;
+create or replace function public.diary_use(p_user uuid, p_max int)
+returns boolean language sql security invoker set search_path = '' as $$
+  with u as (
+    insert into public.diary_usage as d (user_id, day, n)
+    values (p_user, (now() at time zone 'Asia/Seoul')::date, 1)
+    on conflict (user_id, day) do update set n = d.n + 1 where d.n < p_max
+    returning 1)
+  select exists (select 1 from u);
+$$;
+revoke all on function public.diary_use(uuid, int) from public, anon, authenticated;
+grant all on public.diary_usage to service_role;
+grant execute on function public.diary_use(uuid, int) to service_role;

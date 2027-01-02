@@ -119,7 +119,7 @@ form.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{gr
 <div><b id="tl2">감정 온도</b> <span class="mute" id="tv" role="status"></span><div id="temps" role="group" aria-labelledby="tl2"></div><div class="sub mute"><span>0 차갑고 힘듦</span><span>10 따뜻하고 좋음</span></div><input type="hidden" id="temp"></div></div>
 <div class="col"><div><b id="wl">오늘 마신 물</b><div class="row" style="margin-top:6px"><button id="w-" data-act="wminus" aria-label="한 잔 빼기">−</button><div id="cups" aria-hidden="true"></div><button id="w+" data-act="wplus" aria-label="한 잔 더하기">+</button></div><p class="mute" id="wt2" role="status" style="margin:6px 0 0"></p><input type="hidden" id="water"></div>
 <div><label>영양제<input id="pills" maxlength="300" placeholder="예: 비타민 D, 오메가3"></label><button id="samep" data-act="samepills" style="margin-top:6px;font-size:14px">지난번과 똑같이</button></div>
-<fieldset><legend>음식</legend><label>아침<input id="meal1" maxlength="300"></label><label>점심<input id="meal2" maxlength="300"></label><label>저녁<input id="meal3" maxlength="300"></label></fieldset></div>
+<fieldset><legend>음식</legend><label>아침<input id="meal1" maxlength="300"></label><label>점심<input id="meal2" maxlength="300"></label><label>저녁<input id="meal3" maxlength="300"></label><label>간식<input id="snack" maxlength="300"></label></fieldset></div>
 <div class="col"><label>감사한 일<textarea id="thanks" rows="4" maxlength="5000" placeholder="작은 일도 좋아요"></textarea></label>
 <label>나 사랑하기<textarea id="love" rows="4" maxlength="5000" placeholder="오늘 나를 위해 한 일, 나에게 해 주고 싶은 말"></textarea></label>
 <div><label>책에서 영감 얻은 글귀<textarea id="quote" rows="3" maxlength="5000" placeholder="마음에 남은 문장"></textarea></label><input id="book" maxlength="200" aria-label="책 제목, 저자, 쪽수" placeholder="책 제목, 저자, 쪽수" style="margin-top:6px"></div>
@@ -208,7 +208,7 @@ const monday=s=>plus(s,-((dt(s).getDay()+6)%7));
 // 저장소: claude.ai에서는 계정별 비공개 DB, 그 밖에서는 이 브라우저
 const XF=[['sleep','수면 시간','',1],['move','운동과 걸음','예: 걷기 40분, 8,000보',1],['win','오늘 잘한 일','작은 것이라도 세 가지',1,3],['learn','배운 것, 떠오른 아이디어','일이나 콘텐츠에 쓸 만한 생각',1,3],['regret','아쉬운 점과 바꿔 볼 것','무엇이, 왜 아쉬웠고 다음에는 어떻게 할지',1,3],['top1','내일 가장 중요한 한 가지','이것만 끝내도 성공인 일',1],['people','만난 사람, 나눈 대화','누구와, 기억할 이야기',0,3],['spend','오늘 쓴 돈','예: 점심 12,000 / 책 18,000',0],['rest','쉼과 명상','예: 명상 10분, 낮잠',0],['line','오늘을 한 문장으로','제목을 붙인다면?',0]];
 $('xtra').innerHTML=XF.map(([k,n,h,,rows])=>`<div id="x-${k}">${k==='sleep'?'<b>수면 시간</b><div class="row" style="align-items:center;margin-top:6px"><span id="slen" role="status" style="font-size:20px;font-family:var(--cute)"></span><button data-act="zedit" id="zedit"></button></div><div class="two" id="zb" hidden style="margin-top:6px"><label>시간<input type="number" inputmode="numeric" id="z-h" min="0" max="23"></label><label>분<input type="number" inputmode="numeric" id="z-m" min="0" max="59"></label></div><input type="hidden" id="bed"><input type="hidden" id="wake"><input type="hidden" id="asleep">':`<label>${n}${rows?`<textarea id="${k}" rows="${rows}" maxlength="5000" placeholder="${h}"></textarea>`:`<input id="${k}" maxlength="300" placeholder="${h}">`}</label>${k==='top1'?'<button id="topb" data-act="topday"></button>':''}`}</div>`).join('');
-const DF=['bed','wake','asleep',...XF.slice(1).map(x=>x[0]),'answer','feel','temp','quote','book','focus','water','pills','meal1','meal2','meal3','thanks','love','note'];
+const DF=['bed','wake','asleep',...XF.slice(1).map(x=>x[0]),'answer','feel','temp','quote','book','focus','water','pills','meal1','meal2','meal3','snack','thanks','love','note'];
 let D=new Map(),col=null,ready=false,local=false,drag=null,stale=false;
 const KEY='eisenhower-planner-v1',dirty=new Set(),busy=new Set(),failed=new Set();
 const bar=(t,retry)=>{$('bar').hidden=!t;$('bar').textContent=t||'';if(retry){const b=document.createElement('button');b.textContent='다시 저장';b.dataset.act='retry';$('bar').append(b)}};
@@ -351,7 +351,7 @@ function habitView(){
 let LY=null;
 function entries(){
   const m={},at=d=>m[d]??={d,f:'',r:[],t:[],h:[]},y=LY,q=$('lq').value.trim().toLowerCase();
-  for(const[k,o]of D)if(o.type==='day'&&DF.some(x=>x!=='q'&&o[x])){const e=at(k.slice(4));e.f=o.focus||'';e.r=[['질문',o.answer?(o.q||bank(k.slice(4)))+'\n'+o.answer:''],['감정',[o.feel,o.temp?o.temp+'점':''].filter(Boolean).join(' · ')],['물',o.water?o.water+'잔':''],['영양제',o.pills],['음식',[['아침',o.meal1],['점심',o.meal2],['저녁',o.meal3]].filter(x=>x[1]).map(x=>x.join(' ')).join(' / ')],['감사한 일',o.thanks],['나 사랑하기',o.love],['글귀',[o.quote,o.book&&'— '+o.book].filter(Boolean).join('\n')],['수면 시간',zlen(o)],...XF.slice(1).map(([k,n])=>[n,o[k]]),['메모',o.note]].filter(x=>x[1])}
+  for(const[k,o]of D)if(o.type==='day'&&DF.some(x=>x!=='q'&&o[x])){const e=at(k.slice(4));e.f=o.focus||'';e.r=[['질문',o.answer?(o.q||bank(k.slice(4)))+'\n'+o.answer:''],['감정',[o.feel,o.temp?o.temp+'점':''].filter(Boolean).join(' · ')],['물',o.water?o.water+'잔':''],['영양제',o.pills],['음식',[['아침',o.meal1],['점심',o.meal2],['저녁',o.meal3],['간식',o.snack]].filter(x=>x[1]).map(x=>x.join(' ')).join(' / ')],['감사한 일',o.thanks],['나 사랑하기',o.love],['글귀',[o.quote,o.book&&'— '+o.book].filter(Boolean).join('\n')],['수면 시간',zlen(o)],...XF.slice(1).map(([k,n])=>[n,o[k]]),['메모',o.note]].filter(x=>x[1])}
   for(const t of tasks())if(t.done)at(t.done).t.push(t.title);
   for(const h of habits())for(const d in h.log)at(d).h.push(h.title+(h.kind==='bad'?' 참기':''));
   return{all:m,list:Object.values(m).filter(e=>e.d<=today()&&e.d.startsWith(y+'-')&&(!q||[e.f,...e.r.flat(),...e.t,...e.h].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d))};
@@ -399,7 +399,7 @@ good=꾸준히 만들고 싶은 습관, bad=버리고 싶은 습관. 습관이�
 기존 일: ${JSON.stringify([...tasks().filter(t=>!t.done),...habits()].slice(0,200).map(t=>t.title))}
 붙여 넣은 글: ${JSON.stringify(t)}`,{signal:me.signal,cache:false});
     if(me.signal.aborted)return;ctl=null;setR(Array.isArray(a)?a:Array.isArray(a?.items)?a.items:[]);
-  }catch(e){if(!me.signal.aborted){if(e?.code==='not_granted')ask=null;bmsg(e?.code==='rate_limited'?'사용 한도에 걸렸습니다. 잠시 뒤 다시 하거나 줄마다 나눠서 직접 고르세요.':'분류하지 못했습니다. 다시 누르거나 줄마다 나눠서 직접 고르세요.')}}
+  }catch(e){if(!me.signal.aborted){if(e?.code==='not_granted')ask=null;bmsg(ask===null?'지금은 Claude를 쓸 수 없습니다. 줄마다 나눠서 직접 고르세요.':e?.say?e.say:e?.code==='rate_limited'?'사용 한도에 걸렸습니다. 잠시 뒤 다시 하거나 줄마다 나눠서 직접 고르세요.':'분류하지 못했습니다. 다시 누르거나 줄마다 나눠서 직접 고르세요.')}}
   finally{if(ctl===me)ctl=null;bview()}
 }
 function bline(){const t=$('b-text').value.trim();if(!t)return $('b-text').focus();goal();setR(t.split(/\n+/).map(x=>({title:x.replace(/^\s*(?:[-*•·▪□☐]|\d+[.)](?!\d))\s*/,''),q:'plan'})))}
@@ -572,7 +572,7 @@ JSON만 답하라: {"q":"질문"}
       const q=txt(a?.q,200);
       if(q&&!D.get(id)?.answer&&(more||!D.get(id)?.q)){D.set(id,{...D.get(id),type:'day',q});persist([id])}
     }else if(more)next();
-  }catch(e){if(e?.code==='not_granted')ask=null;if(more)toast('새 질문을 받지 못했습니다. 잠시 뒤 다시 눌러 주세요.')}
+  }catch(e){if(e?.code==='not_granted')ask=null;if(more){if(ask===null)next();toast(e?.say||'새 질문을 받지 못했습니다. 잠시 뒤 다시 눌러 주세요.')}}
   clearTimeout(tm);asking=null;render();
 }
 function cups(){const n=+$('water').value||0;$('cups').innerHTML=[...Array(Math.min(12,Math.max(8,n)))].map((_,i)=>`<i class="${i<n?'on':''}"></i>`).join('');$('wt2').textContent=n?n+'잔, 약 '+(n*200).toLocaleString()+'ml':'한 잔(200ml) 마실 때마다 +를 누르세요.';$('w-').disabled=!ready||!n;$('w+').disabled=!ready;$('samep').hidden=!ready||!!$('pills').value||!lastPills()}
