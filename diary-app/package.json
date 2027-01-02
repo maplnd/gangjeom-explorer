@@ -1,0 +1,7 @@
+{
+  "name": "diary-app",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "@supabase/supabase-js": "2.118.0" }
+}

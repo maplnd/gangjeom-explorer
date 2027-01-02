@@ -1,0 +1,6 @@
+#auth{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
+#auth form{width:min(360px,100%);display:grid;gap:14px}#auth h1{font-size:30px;margin-top:14px}#auth p{margin:0}
+#auth .sq{display:grid;grid-template-columns:repeat(2,34px);gap:5px}#auth .sq i{height:34px;border-radius:8px}
+#auth label{display:block;font-family:var(--cute)}#auth label input{margin-top:6px}
+#acct{display:grid;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}#acct a,#cd a.main{display:inline-flex;align-items:center}
+#cd a.main{min-height:44px;padding:0 14px;border-radius:8px;background:var(--key);color:var(--on);font-family:var(--cute);text-decoration:none}

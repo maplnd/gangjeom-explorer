@@ -411,7 +411,7 @@ function bput(){
 $('bd').addEventListener('close',()=>{ctl?.abort();ctl=null;bmsg('')});
 function bulk(){if(document.activeElement!==$('b-goal')&&!$('b-goal').value)$('b-goal').value=D.get('goal')?.text||'';if(ask===undefined&&!window.claude?.use)ask=null;bview();$('bd').showModal()}
 
-let H=null,HKD='good';const HF=['title','cue','tiny','env','reward','link'];
+const drawn={};let H=null,HKD='good';const HF=['title','cue','tiny','env','reward','link'];
 $('h-days').innerHTML=[1,2,3,4,5,6,0].map(i=>`<label>${W[i]}<input type="checkbox" id="h-d${i}" value="${i}"></label>`).join('');
 const hform=()=>({...Object.fromEntries(HF.map(k=>[k,$('h-'+k).value])),days:[...document.querySelectorAll('#h-days input:checked')].map(e=>+e.value)});
 function hfill(o,kind,id){
@@ -458,8 +458,8 @@ function dayView(){
   h+=tm.map(t=>`<div class="blk ${t.q}${t.done?' fin':''}" data-id="${esc(t.id)}" style="top:${y(t.start)}px;height:${(t.e-t.start)/60*HH}px;left:calc(52px + (100% - 52px)*${t.l/t.n});width:calc((100% - 52px)/${t.n})"><button class="chk" data-act="done" aria-label="${esc(t.title)} ${t.done?'완료 취소':'완료'}"></button><button class="b" data-act="edit"><b>${esc(t.title)}</b><small>${hm(t.start)}–${hm(Math.min(1440,t.start+t.dur))}</small></button></div>`).join('');
   const n=nowM();if(day===today()&&n>=T0*60&&n<T1*60)h+=`<div class="now" style="top:${y(n)}px"></div>`;
   $('tl').style.height=(T1-T0)*HH+'px';$('tl').innerHTML=h;
-  const d=D.get('day-'+day)||{};for(const k of DF){const e=$(k);e.disabled=!ready;if(document.activeElement!==e&&!typed)e.value=d[k]||''}cups();mood();extra();
-  $('coach').hidden=day>today();$('cq').textContent=asking===day?'질문을 준비하고 있습니다…':d.q||bank(day);$('cn').hidden=day!==today()||!!$('answer').value||ask===null;$('cn').disabled=!ready||!!asking;
+  const d=D.get('day-'+day)||{};for(const k of DF){const e=$(k);e.disabled=!ready;if(document.activeElement!==e&&!typed){e.value=d[k]||'';drawn[k]=e.value}}cups();mood();extra();
+  $('coach').hidden=day>today();$('cq').textContent=asking===day?'질문을 준비하고 있습니다…':d.q||bank(day);$('cn').hidden=day!==today()||!!$('answer').value;$('cn').disabled=!ready||!!asking;
   if(ready&&day===today()&&!d.q&&!d.answer&&!typed?.answer&&tried!==day)coach()
 }
 function week(){
@@ -498,8 +498,9 @@ const setDay=d=>{if(!d)return;flush();S.day=d;render()};
 
 // 하루 기록 자동 저장
 let typed=null,dtm;
-function flush(){clearTimeout(dtm);if(!typed||!ready)return;const{day,...f}=typed;typed=null;const id='day-'+day;D.set(id,{...D.get(id),type:'day',...f,...(f.answer&&!D.get(id)?.q&&{q:bank(day)})});persist([id])}
-function touch(){typed={day:S.day,...Object.fromEntries(DF.map(k=>[k,k==='water'?+$(k).value||0:$(k).value]))};clearTimeout(dtm);dtm=setTimeout(flush,700);if($('answer').value)$('cn').hidden=true}
+function flush(){clearTimeout(dtm);if(!typed||!ready)return;const{day,...f}=typed;typed=null;if(!Object.keys(f).length)return;const id='day-'+day;for(const k in f)drawn[k]=f[k]?String(f[k]):'';D.set(id,{...D.get(id),type:'day',...f,...(f.answer&&!D.get(id)?.q&&{q:bank(day)})});persist([id])}
+// 화면에 띄운 값과 달라진 칸만 저장한다. 그사이 다른 기기나 수면 단축어가 적은 칸은 건드리지 않는다
+function touch(){typed={day:S.day,...Object.fromEntries(DF.filter(k=>$(k).value!==(drawn[k]??'')).map(k=>[k,k==='water'?+$(k).value||0:$(k).value]))};clearTimeout(dtm);dtm=setTimeout(flush,700);if($('answer').value)$('cn').hidden=true}
 for(const k of DF){$(k).addEventListener('input',touch);$(k).addEventListener('blur',flush)}
 const shown=()=>D.get('form')?.on||XF.filter(x=>x[3]).map(x=>x[0]);
 const slept=(a,b)=>a==null||b==null?'':len((b-a+1440)%1440);
@@ -526,7 +527,9 @@ const bank=d=>BANK[Math.round(Date.UTC(...d.split('-').map((n,i)=>i===1?n-1:+n))
 let asking=null,tried=null;
 async function coach(more){
   const day=today(),id='day-'+day;if(asking)return;
-  if(ask===null){tried=day;return more&&toast('지금은 Claude를 쓸 수 없어 준비된 질문을 보여 드립니다.')}
+  // Claude를 쓸 수 없으면 준비된 질문을 다음 차례로 넘긴다
+  const next=()=>{const q=BANK[(BANK.indexOf(D.get(id)?.q||bank(day))+1)%BANK.length];D.set(id,{...D.get(id),type:'day',q});persist([id])};
+  if(ask===null){tried=day;if(more){next();render()}return}
   tried=day;asking=day;if(S.view==='day'&&S.day===day){$('cq').textContent='질문을 준비하고 있습니다…';$('cn').disabled=true}
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),75000);
   try{
@@ -568,7 +571,7 @@ JSON만 답하라: {"q":"질문"}
 지난 질문: ${JSON.stringify([...past.slice(0,30).map(([,o])=>o.q).filter(Boolean),...(more?[$('cq').dataset.q||bank(day)]:[])])}`,{signal:ctl.signal,cache:false,modelTier:'complex'});
       const q=txt(a?.q,200);
       if(q&&!D.get(id)?.answer&&(more||!D.get(id)?.q)){D.set(id,{...D.get(id),type:'day',q});persist([id])}
-    }else if(more)toast('지금은 Claude를 쓸 수 없어 준비된 질문을 보여 드립니다.');
+    }else if(more)next();
   }catch(e){if(e?.code==='not_granted')ask=null;if(more)toast('새 질문을 받지 못했습니다. 잠시 뒤 다시 눌러 주세요.')}
   clearTimeout(tm);asking=null;render();
 }
@@ -681,8 +684,8 @@ function nput(){
 }
 $('n-file').onchange=$('n-days').onchange=nread;$('n-from').onchange=$('n-all').onchange=()=>{nmsg('');nview()};
 $('ff').onsubmit=e=>{e.preventDefault();if(!ready)return;commit([['form',{type:'form',on:XF.map(x=>x[0]).filter(k=>$('f-'+k).checked)}]],'기록 항목을 바꿨습니다.');$('fd').close()};
-const LINK='https://claude.ai/artifact/CwYLow31UMFaQ849PXirA1#asleep-';
-const act={addev(){if(!ready)return toast('일정을 아직 불러오는 중입니다.');const d=S.view==='week'&&today()>=monday(S.day)&&today()<=plus(monday(S.day),6)?today():S.day,n=Math.ceil((nowM()+1)/30)*30;fill({date:d,start:d===today()?(n<1440?hm(n):''):'09:00',q:'plan',dur:60});$('edh').textContent='새 일정';$('e-title').focus()},zedit(){zed=zed===S.day?'':S.day;extra();if(zed)$('z-h').focus()},watch(){$('wa-url').value=LINK;$('wd').showModal()},async wcopy(){try{await navigator.clipboard.writeText(LINK);toast('주소를 복사했습니다.')}catch{$('wa-url').select();toast('주소를 길게 눌러 복사하세요.')}},naver(){nmsg('');nview();$('nd').showModal()},nsave,nput,pickx(){const on=shown();$('f-list').innerHTML=XF.map(([k,n])=>`<label class="tog"><input type="checkbox" id="f-${k}" ${on.includes(k)?'checked':''}>${n}</label>`).join('');$('fd').showModal()},
+const LINK=()=>window.DIARY?.sleep||'https://claude.ai/artifact/CwYLow31UMFaQ849PXirA1#asleep-';
+const act={addev(){if(!ready)return toast('일정을 아직 불러오는 중입니다.');const d=S.view==='week'&&today()>=monday(S.day)&&today()<=plus(monday(S.day),6)?today():S.day,n=Math.ceil((nowM()+1)/30)*30;fill({date:d,start:d===today()?(n<1440?hm(n):''):'09:00',q:'plan',dur:60});$('edh').textContent='새 일정';$('e-title').focus()},zedit(){zed=zed===S.day?'':S.day;extra();if(zed)$('z-h').focus()},watch(){$('wa-url').value=LINK();$('wd').showModal()},async wcopy(){try{await navigator.clipboard.writeText(LINK());toast('주소를 복사했습니다.')}catch{$('wa-url').select();toast('주소를 길게 눌러 복사하세요.')}},naver(){nmsg('');nview();$('nd').showModal()},nsave,nput,pickx(){const on=shown();$('f-list').innerHTML=XF.map(([k,n])=>`<label class="tog"><input type="checkbox" id="f-${k}" ${on.includes(k)?'checked':''}>${n}</label>`).join('');$('fd').showModal()},
   topday(){const t=$('top1').value.trim();if(!t)return;flush();const d=plus(S.day,1);commit([['top_'+S.day,{type:'task',title:t,q:'do',dur:60,date:d,created:Date.now()}]],lab(d)+' 일정에 넣었습니다.')},feelt(b){const f=feels(),x=b.dataset.f;$('feel').value=(f.includes(x)?f.filter(y=>y!==x):[...f,x]).join(', ');touch();mood()},tempt(b){$('temp').value=$('temp').value===b.dataset.n?'':b.dataset.n;touch();mood()},newq(){$('cq').dataset.q=$('cq').textContent;coach(true)},wplus:()=>water(1),wminus:()=>water(-1),samepills(){$('pills').value=lastPills()||'';touch();cups()},bulk,lcopy,bai,bline,bput,bback(){R=null;bmsg('');bview()},hadd:b=>hfill({},b.dataset.k),hedit(b){const h=habits().find(h=>h.id===hid(b));if(h)hfill(h,h.kind,h.id)},hchk:b=>check(hid(b),b.dataset.d),hpre(b){const[title,cue,tiny,env]=PRE[HKD][b.dataset.i];hfill({...hform(),title,cue,tiny,env},HKD)},
   hdel(){if(D.has(H))commit([[H,null]],'습관을 삭제했습니다.');$('hd').close()},henv(b){const i=hid(b),h=D.get(i);commit([['env_'+i,{type:'task',title:h.env,q:'plan',dur:15,created:Date.now(),memo:'습관 환경 바꾸기: '+h.title}]],'계획하기 칸에 할 일로 넣었습니다.')},
   done:(b,id)=>toggle(id),edit:(b,id)=>edit(id),settings(){const c=cfg();SF.forEach(k=>$('s-'+k).value=hm(c[k]));$('s-err').hidden=true;$('st').showModal()},close:b=>b.closest('dialog').close(),
@@ -742,7 +745,7 @@ const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({day:S.day,add:[$('a-title').value,$('a-imp').checked,$('a-urg').checked],ed:$('ed').open?{id:E,f:form()}:null,hd:$('hd').open?{id:H,k:HKD,f:hform()}:null,bk:{open:$('bd').open,t:$('b-text').value,g:$('b-goal').value,R},typed}));
 function start(s){
   s=s||{};if(s.day)S.day=s.day;if(s.add){$('a-title').value=s.add[0];$('a-imp').checked=s.add[1];$('a-urg').checked=s.add[2]}
-  if(s.typed){typed=s.typed;for(const k of DF)$(k).value=typed[k]??'';dtm=setInterval(()=>{if(ready)flush()},500)}
+  if(s.typed){typed=s.typed;for(const k of DF)if(k in typed)$(k).value=typed[k]||'';dtm=setInterval(()=>{if(ready)flush()},500)}
   paint();route();if(s.ed)fill(s.ed.f,s.ed.id);if(s.bk){$('b-text').value=s.bk.t;$('b-goal').value=s.bk.g;R=s.bk.R;if(s.bk.open)bulk()}if(s.hd)hfill(s.hd.f,s.hd.k,s.hd.id);
   connect().catch(()=>bar('저장소에 연결하지 못했습니다. 페이지를 새로 열어 주세요.'));
 }

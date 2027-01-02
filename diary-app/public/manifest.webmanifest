@@ -1,0 +1,2 @@
+{ "name": "아이젠하워 다이어리", "short_name": "다이어리", "lang": "ko", "start_url": "/", "display": "standalone", "background_color": "#fffcfd", "theme_color": "#fffcfd",
+  "icons": [{ "src": "/icon-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }] }

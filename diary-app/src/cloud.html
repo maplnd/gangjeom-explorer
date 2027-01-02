@@ -1,0 +1,12 @@
+<div id="auth" hidden><form id="auth-f"><div class="sq" aria-hidden="true"><i style="background:var(--do)"></i><i style="background:var(--plan)"></i><i style="background:var(--give)"></i><i style="background:var(--drop)"></i></div>
+<h1>아이젠하워 다이어리</h1><p class="mute">여행OK!에서 쓰는 이메일과 비밀번호로 로그인하세요.</p>
+<label>이메일<input id="auth-e" type="email" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+<label>비밀번호<input id="auth-p" type="password" name="password" autocomplete="current-password" required></label>
+<p class="late" id="auth-m" role="alert" hidden></p><button class="main" id="auth-b">로그인</button></form></div>
+<dialog id="cd" aria-labelledby="cdh"><div style="display:grid;gap:12px"><h3 id="cdh">캘린더와 인스팅트 연결</h3>
+<p style="margin:0">시간을 정한 일정의 <b>제목과 시간만</b> 캘린더로 나갑니다. 일기, 메모, 감정, 수면은 나가지 않습니다.</p>
+<div class="bx"><b>아이폰 캘린더</b><p class="mute">버튼을 누르고 구독을 누르면 끝입니다.</p><div><a class="main" id="cd-w">아이폰 캘린더에 추가</a></div></div>
+<div class="bx"><b>구글 캘린더</b><p class="mute">PC에서 구글 캘린더를 열고 다른 캘린더 옆 +에서 URL로 추가를 골라 붙여 넣으세요. 바뀐 일정이 나타나기까지 몇 시간 걸릴 수 있습니다.</p><label>구독 주소<input id="cd-u" readonly></label><div><button id="cd-c">주소 복사</button></div></div>
+<p class="mute" style="margin:0">이 주소를 아는 사람은 일정을 볼 수 있습니다. 인스팅트 말고 다른 곳에는 알려 주지 마세요.</p>
+<p id="cd-m" role="status" style="margin:0" hidden></p>
+<div class="row"><button id="cd-n">새 주소로 바꾸기</button><button data-act="close">닫기</button></div></div></dialog>
