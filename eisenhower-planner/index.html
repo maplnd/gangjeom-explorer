@@ -199,7 +199,9 @@ const qk=q=>Q[q]?q:'plan';
 // 날짜·시간
 const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)},plus=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
-const today=()=>iso(new Date()),nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+// 휴대폰이 아니면 한국 시간으로 본다. 인스팅트처럼 해외 서버의 브라우저가 대신 적어도 날짜가 어긋나지 않는다
+const PHONE=/iPhone|iPad|Android/.test(navigator.userAgent),here=(d=new Date())=>PHONE?d:new Date(+d+(d.getTimezoneOffset()+540)*6e4);
+const today=()=>iso(here()),nowM=()=>{const d=here();return d.getHours()*60+d.getMinutes()};
 const W='일월화수목금토',lab=s=>{const d=dt(s);return d.getMonth()+1+'월 '+d.getDate()+'일 ('+W[d.getDay()]+')'};
 const hm=m=>p2(Math.floor(m/60))+':'+p2(m%60),mh=s=>{if(!s)return null;const[a,b]=s.split(':').map(Number);return a*60+b};
 const len=m=>[Math.floor(m/60)?Math.floor(m/60)+'시간':'',m%60?m%60+'분':''].filter(Boolean).join(' ')||'0분';
@@ -651,7 +653,7 @@ function parseIcs(text,from,to){
     if(k==='EXDATE')c.ex.push(...m[3].split(','));else c[k]=m[3];
   }
   const when=v=>{const m=String(v||'').match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d\d(Z)?)?/);if(!m)return null;
-    if(m[6]){const d=new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]));return{d:iso(d),m:d.getHours()*60+d.getMinutes()}}return{d:m[1]+'-'+m[2]+'-'+m[3],m:m[4]?m[4]*60+ +m[5]:null}};
+    if(m[6]){const d=here(new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])));return{d:iso(d),m:d.getHours()*60+d.getMinutes()}}return{d:m[1]+'-'+m[2]+'-'+m[3],m:m[4]?m[4]*60+ +m[5]:null}};
   const un=v=>String(v||'').replace(/\\([nN;,\\])/g,(_,x)=>x==='n'||x==='N'?'\n':x),days=(a,b)=>Math.round((dt(b)-dt(a))/864e5),out=new Map();
   const put=(e,key,d)=>{if(d<from||d>to||e.STATUS==='CANCELLED')return;const s=when(e.DTSTART),z=when(e.DTEND),p=String(e.DURATION||'').match(/^P(?:T(?:(\d+)H)?(?:(\d+)M)?)/);
     let dur=s.m!==null?(z&&z.m!==null?days(s.d,z.d)*1440+z.m-s.m:p?(+p[1]||0)*60+(+p[2]||0):60):30;dur=Math.max(15,Math.min(dur||30,1440-(s.m||0)));
